@@ -585,3 +585,253 @@ const SoundEngine = {
   }
 };
 
+// =========================================================================
+// 4. PERSISTENT PROGRESS & GLOBAL GAME STATE
+// =========================================================================
+
+const DEFAULT_PROGRESS = {
+  highestUnlockedLevel: 1,
+  totalBestScore: 0,
+  levelBestScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+  levelBestAccuracy: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+  completedLevels: [],
+  settings: {
+    sfx: true,
+    volume: 70,
+    shake: true,
+    particles: true
+  }
+};
+
+const game = {
+  state: GAME_STATES.MAIN_MENU,
+  currentLevelIndex: 0,
+  level: null,
+  progress: typeof structuredClone === 'function'
+    ? structuredClone(DEFAULT_PROGRESS)
+    : JSON.parse(JSON.stringify(DEFAULT_PROGRESS)),
+
+  // Canvas & timing
+  canvas: null,
+  ctx: null,
+  width: 1280,
+  height: 720,
+  viewScale: 1,
+  lastTimestamp: 0,
+  elapsedMenuTime: 0,
+
+  // Input flags
+  input: {
+    left: false,
+    right: false,
+    mouseLeft: false,
+    mouseRight: false
+  },
+
+  // Centrifuge physics state
+  centrifuge: {
+    angle: 0,
+    omega: 0,
+    accel: 4.8,
+    friction: 3.1,
+    maxOmega: 2.8,
+    drumPulse: 0
+  },
+
+  // Frost Valve
+  frostValve: {
+    activeTimer: 0,
+    cooldownTimer: 0,
+    waveRadius: 0,
+    waveAlpha: 0
+  },
+
+  // Gameplay entities & counters
+  ores: [],
+  bumpers: [],
+  laneWalls: [],
+  collectors: [],
+  fractures: [],
+  particles: [],
+  floatingTexts: [],
+  ambientIce: [],
+  victoryFlash: 0,
+
+  // Level stats
+  levelTimeLeft: 120,
+  levelElapsed: 0,
+  spawnTimer: 0,
+  nextLauncherIndex: 0,
+  levelScore: 0,
+  collectedCount: 0,
+  correctCount: 0,
+  wrongCount: 0,
+  damagedOres: 0,
+  streak: 0,
+  stability: 100,
+  shakeTime: 0,
+  shakeIntensity: 0,
+  screenFlash: { color: '#38bdf8', alpha: 0 },
+  lastAudioClashTime: 0,
+  nextOreId: 1
+};
+
+// =========================================================================
+// 5. DOM REFERENCES
+// =========================================================================
+
+const dom = {};
+
+function cacheDOM() {
+  const ids = [
+    'game-canvas', 'hud-layer',
+    'hud-level-title', 'hud-score', 'hud-best-score', 'hud-timer', 'hud-timer-card',
+    'hud-progress-ratio', 'hud-progress-bar', 'hud-correct-count', 'hud-failed-count',
+    'hud-streak', 'hud-accuracy', 'hud-integrity-text', 'hud-integrity-bar',
+    'hud-stability-text', 'hud-stability-bar', 'hud-fracture-pill', 'hud-fracture-text',
+    'hud-hazard-pill', 'hud-hazard-text', 'hud-ore-legend', 'hud-brief-title',
+    'hud-brief-text', 'hud-telemetry-log', 'hud-rpm-value', 'hud-rpm-bar',
+    'hud-valve-fill', 'hud-valve-label',
+    'btn-rotate-left', 'btn-rotate-right', 'btn-frost-valve', 'btn-pause', 'btn-restart',
+    'screen-main-menu', 'screen-level-select', 'screen-how-to-play', 'screen-settings',
+    'screen-pause', 'screen-level-complete', 'screen-game-over', 'screen-final-victory', 'screen-exit',
+    'menu-unlocked-level', 'menu-best-score', 'menu-play-sub',
+    'menu-btn-play', 'menu-btn-levels', 'menu-btn-howto', 'menu-btn-settings', 'menu-btn-exit',
+    'level-cards-grid', 'levels-btn-back', 'howto-btn-back', 'settings-btn-back',
+    'setting-sfx', 'setting-volume', 'setting-volume-val', 'setting-shake', 'setting-particles',
+    'setting-btn-reset',
+    'pause-level-info', 'pause-btn-resume', 'pause-btn-restart', 'pause-btn-menu',
+    'complete-title', 'complete-score', 'complete-ores', 'complete-time', 'complete-accuracy',
+    'complete-btn-next', 'complete-btn-replay', 'complete-btn-menu',
+    'gameover-reason', 'gameover-score', 'gameover-ores', 'gameover-btn-retry', 'gameover-btn-menu',
+    'victory-total-score', 'victory-total-ores', 'victory-levels-list',
+    'victory-btn-again', 'victory-btn-menu', 'exit-btn-reenter'
+  ];
+  ids.forEach((id) => {
+    dom[id] = document.getElementById(id);
+  });
+}
+
+// =========================================================================
+// 6. SAVE / LOAD & STATE TRANSITIONS
+// =========================================================================
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      game.progress = {
+        ...JSON.parse(JSON.stringify(DEFAULT_PROGRESS)),
+        ...parsed,
+        levelBestScores: { ...DEFAULT_PROGRESS.levelBestScores, ...(parsed.levelBestScores || {}) },
+        levelBestAccuracy: { ...DEFAULT_PROGRESS.levelBestAccuracy, ...(parsed.levelBestAccuracy || {}) },
+        settings: { ...DEFAULT_PROGRESS.settings, ...(parsed.settings || {}) }
+      };
+    }
+  } catch (err) {
+    console.warn('Could not read localStorage progress:', err);
+  }
+  applySettingsToEngine();
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(game.progress));
+  } catch (err) {
+    console.warn('Could not save localStorage progress:', err);
+  }
+}
+
+function applySettingsToEngine() {
+  const s = game.progress.settings;
+  SoundEngine.enabled = Boolean(s.sfx);
+  SoundEngine.volume = Math.max(0, Math.min(1, (s.volume ?? 70) / 100));
+
+  if (dom['setting-sfx']) dom['setting-sfx'].checked = Boolean(s.sfx);
+  if (dom['setting-volume']) dom['setting-volume'].value = String(s.volume ?? 70);
+  if (dom['setting-volume-val']) dom['setting-volume-val'].textContent = `${s.volume ?? 70}%`;
+  if (dom['setting-shake']) dom['setting-shake'].checked = Boolean(s.shake);
+  if (dom['setting-particles']) dom['setting-particles'].checked = Boolean(s.particles);
+}
+
+function setState(newState) {
+  game.state = newState;
+
+  const screens = [
+    'screen-main-menu',
+    'screen-level-select',
+    'screen-how-to-play',
+    'screen-settings',
+    'screen-pause',
+    'screen-level-complete',
+    'screen-game-over',
+    'screen-final-victory',
+    'screen-exit'
+  ];
+
+  screens.forEach((id) => dom[id].classList.add('hidden'));
+
+  const showHud = [
+    GAME_STATES.PLAYING,
+    GAME_STATES.PAUSED,
+    GAME_STATES.LEVEL_COMPLETE,
+    GAME_STATES.GAME_OVER,
+    GAME_STATES.FINAL_VICTORY
+  ].includes(newState);
+
+  dom['hud-layer'].classList.toggle('hidden', !showHud);
+
+  if (newState !== GAME_STATES.PLAYING) {
+    game.input.left = false;
+    game.input.right = false;
+    game.input.mouseLeft = false;
+    game.input.mouseRight = false;
+    SoundEngine.updateRotationHum(0, false);
+  }
+
+  switch (newState) {
+    case GAME_STATES.MAIN_MENU:
+      refreshMainMenuUI();
+      dom['screen-main-menu'].classList.remove('hidden');
+      break;
+    case GAME_STATES.LEVEL_SELECT:
+      renderLevelSelectCards();
+      dom['screen-level-select'].classList.remove('hidden');
+      break;
+    case GAME_STATES.HOW_TO_PLAY:
+      dom['screen-how-to-play'].classList.remove('hidden');
+      break;
+    case GAME_STATES.SETTINGS:
+      applySettingsToEngine();
+      dom['screen-settings'].classList.remove('hidden');
+      break;
+    case GAME_STATES.PAUSED:
+      dom['pause-level-info'].textContent = `Level ${game.level.id} · ${game.level.name}`;
+      dom['screen-pause'].classList.remove('hidden');
+      break;
+    case GAME_STATES.LEVEL_COMPLETE:
+      dom['screen-level-complete'].classList.remove('hidden');
+      break;
+    case GAME_STATES.GAME_OVER:
+      dom['screen-game-over'].classList.remove('hidden');
+      break;
+    case GAME_STATES.FINAL_VICTORY:
+      dom['screen-final-victory'].classList.remove('hidden');
+      break;
+    case GAME_STATES.EXIT:
+      dom['screen-exit'].classList.remove('hidden');
+      break;
+    case GAME_STATES.PLAYING:
+      break;
+  }
+}
+
+function refreshMainMenuUI() {
+  const highest = Math.min(LEVELS.length, Math.max(1, game.progress.highestUnlockedLevel));
+  const lvl = LEVELS[highest - 1];
+  dom['menu-unlocked-level'].textContent = `LEVEL ${lvl.id} — ${lvl.name.toUpperCase()}`;
+  dom['menu-best-score'].textContent = String(game.progress.totalBestScore);
+  dom['menu-play-sub'].textContent = `Launch Level ${lvl.id}: ${lvl.name}`;
+}
+
