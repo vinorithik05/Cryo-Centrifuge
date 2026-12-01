@@ -1565,3 +1565,283 @@ function checkCollectorCollisions() {
   }
 }
 
+function computeAccuracy() {
+  const attempts = game.correctCount + game.wrongCount + game.damagedOres;
+  if (attempts === 0) return 100;
+  return Math.round((game.correctCount / attempts) * 100);
+}
+
+function completeLevel() {
+  if (game.state !== GAME_STATES.PLAYING) return;
+  const cfg = game.level;
+
+  const timeBonus = Math.round(game.levelTimeLeft * 5);
+  const completionBonus = 250 + cfg.id * 75;
+  const accuracy = computeAccuracy();
+  game.levelScore += timeBonus + completionBonus;
+
+  // Update saved progression
+  if (!game.progress.completedLevels.includes(cfg.id)) {
+    game.progress.completedLevels.push(cfg.id);
+    game.progress.completedLevels.sort((a, b) => a - b);
+  }
+  if (cfg.id < LEVELS.length && game.progress.highestUnlockedLevel <= cfg.id) {
+    game.progress.highestUnlockedLevel = cfg.id + 1;
+  }
+  if (game.levelScore > (game.progress.levelBestScores[cfg.id] || 0)) {
+    game.progress.levelBestScores[cfg.id] = game.levelScore;
+  }
+  if (accuracy > (game.progress.levelBestAccuracy[cfg.id] || 0)) {
+    game.progress.levelBestAccuracy[cfg.id] = accuracy;
+  }
+
+  const campaignSum = LEVELS.reduce((acc, l) => acc + (game.progress.levelBestScores[l.id] || 0), 0);
+  game.progress.totalBestScore = Math.max(game.progress.totalBestScore, campaignSum);
+  saveProgress();
+
+  SoundEngine.levelComplete();
+  game.victoryFlash = 1.0;
+
+  if (cfg.id === LEVELS.length) {
+    // Final Level 5 Victory!
+    const totalOresAll = LEVELS.reduce((acc, l) => acc + l.targetOres, 0);
+    dom['victory-total-score'].textContent = String(campaignSum);
+    dom['victory-total-ores'].textContent = `${totalOresAll} ORES SEPARATED`;
+
+    const list = dom['victory-levels-list'];
+    list.innerHTML = '';
+    LEVELS.forEach((l) => {
+      const row = document.createElement('div');
+      row.className = 'completed-level-row';
+      row.innerHTML = `
+        <span><strong>LVL ${l.id}</strong> · ${l.name}</span>
+        <span class="mono cyan">${game.progress.levelBestScores[l.id] || 0} pts (${game.progress.levelBestAccuracy[l.id] || 100}%)</span>
+      `;
+      list.appendChild(row);
+    });
+
+    setState(GAME_STATES.FINAL_VICTORY);
+  } else {
+    dom['complete-title'].textContent = `LEVEL ${cfg.id}: ${cfg.name.toUpperCase()} CLEARED`;
+    dom['complete-score'].textContent = String(game.levelScore);
+    dom['complete-ores'].textContent = `${game.collectedCount} / ${cfg.targetOres}`;
+    dom['complete-time'].textContent = `${game.levelTimeLeft.toFixed(1)}s`;
+    dom['complete-accuracy'].textContent = `${accuracy}%`;
+    setState(GAME_STATES.LEVEL_COMPLETE);
+  }
+}
+
+function gameOver(reason) {
+  if (game.state !== GAME_STATES.PLAYING) return;
+  SoundEngine.gameOver();
+  dom['gameover-reason'].textContent = reason;
+  dom['gameover-score'].textContent = String(game.levelScore);
+  dom['gameover-ores'].textContent = `${game.collectedCount} / ${game.level.targetOres}`;
+  setState(GAME_STATES.GAME_OVER);
+}
+
+// =========================================================================
+// 10. MAIN UPDATE & HUD SYNC
+// =========================================================================
+
+function updateGame(dt) {
+  game.elapsedMenuTime += dt;
+  updateAmbientIce(dt);
+
+  if (game.state !== GAME_STATES.PLAYING) {
+    // Still fade effects smoothly when paused/completed
+    updateParticlesAndEffects(dt * 0.4);
+    return;
+  }
+
+  const cfg = game.level;
+  game.levelElapsed += dt;
+  game.levelTimeLeft = Math.max(0, game.levelTimeLeft - dt);
+
+  if (game.levelTimeLeft <= 0) {
+    gameOver('Timer expired before separating the required ore quota.');
+    return;
+  }
+
+  // Frost Valve timers & wave animation
+  const fv = game.frostValve;
+  if (fv.activeTimer > 0) fv.activeTimer = Math.max(0, fv.activeTimer - dt);
+  if (fv.cooldownTimer > 0) fv.cooldownTimer = Math.max(0, fv.cooldownTimer - dt);
+  if (fv.waveAlpha > 0) {
+    fv.waveRadius += 380 * dt;
+    fv.waveAlpha = Math.max(0, fv.waveAlpha - dt * 1.4);
+  }
+
+  // Level 5 Cryo Core Reactor Instability
+  if (cfg.hasInstability && fv.activeTimer <= 0) {
+    game.stability = Math.max(0, game.stability - cfg.instabilityRate * dt);
+    if (game.stability <= 0) {
+      gameOver('Cryo Core thermal instability exceeded critical threshold!');
+      return;
+    }
+  }
+
+  // Ore spawning
+  game.spawnTimer -= dt;
+  if (game.spawnTimer <= 0) {
+    spawnNextOre();
+    game.spawnTimer = cfg.spawnInterval;
+  }
+
+  updateCentrifuge(dt);
+  updateOres(dt);
+  checkBumperCollisions();
+  checkFrostCollisions(dt);
+  if (game.state !== GAME_STATES.PLAYING) return;
+  checkCollectorCollisions();
+  if (game.state !== GAME_STATES.PLAYING) return;
+
+  // Prune collected/dead ores
+  game.ores = game.ores.filter((o) => !o.dead && !o.collected);
+
+  // Decay collector glows
+  game.collectors.forEach((c) => {
+    c.glow = Math.max(0, c.glow - dt * 2.1);
+    c.errorGlow = Math.max(0, c.errorGlow - dt * 2.1);
+  });
+
+  updateParticlesAndEffects(dt);
+  updateHUD();
+}
+
+function updateAmbientIce(dt) {
+  for (let i = 0; i < game.ambientIce.length; i++) {
+    const p = game.ambientIce[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.rot += p.vRot * dt;
+    if (p.y > 460) p.y = -460;
+    if (p.x > 680) p.x = -680;
+    if (p.x < -680) p.x = 680;
+  }
+}
+
+function updateParticlesAndEffects(dt) {
+  for (let i = game.particles.length - 1; i >= 0; i--) {
+    const p = game.particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= Math.exp(-2.2 * dt);
+    p.vy *= Math.exp(-2.2 * dt);
+    p.life -= dt;
+    if (p.life <= 0) game.particles.splice(i, 1);
+  }
+
+  for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = game.floatingTexts[i];
+    ft.y += ft.vy * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+  }
+
+  if (game.shakeTime > 0) {
+    game.shakeTime = Math.max(0, game.shakeTime - dt);
+    if (game.shakeTime === 0) game.shakeIntensity = 0;
+  }
+
+  if (game.screenFlash.alpha > 0) {
+    game.screenFlash.alpha = Math.max(0, game.screenFlash.alpha - dt * 1.4);
+  }
+}
+
+function updateHUD() {
+  const cfg = game.level;
+  if (!cfg) return;
+
+  dom['hud-score'].textContent = String(game.levelScore).padStart(4, '0');
+  const bestLvl = Math.max(game.levelScore, game.progress.levelBestScores[cfg.id] || 0);
+  dom['hud-best-score'].textContent = String(bestLvl).padStart(4, '0');
+
+  dom['hud-timer'].textContent = `${game.levelTimeLeft.toFixed(1)}s`;
+  dom['hud-timer-card'].classList.toggle('urgent', game.levelTimeLeft <= 15);
+
+  const pct = Math.min(100, (game.collectedCount / cfg.targetOres) * 100);
+  dom['hud-progress-ratio'].textContent = `${game.collectedCount} / ${cfg.targetOres}`;
+  dom['hud-progress-bar'].style.width = `${pct}%`;
+
+  dom['hud-correct-count'].textContent = String(game.correctCount);
+  dom['hud-failed-count'].textContent = String(game.wrongCount + game.damagedOres);
+  dom['hud-streak'].textContent = `x${game.streak}`;
+  dom['hud-accuracy'].textContent = `${computeAccuracy()}%`;
+
+  const integrityPct = Math.max(0, Math.round(((cfg.maxAllowedDamage - game.damagedOres) / cfg.maxAllowedDamage) * 100));
+  dom['hud-integrity-text'].textContent = `${integrityPct}%`;
+  dom['hud-integrity-bar'].style.width = `${integrityPct}%`;
+  dom['hud-integrity-bar'].classList.toggle('low', integrityPct <= 40);
+
+  // Stability indicator (centrifuge spin smoothness + Level 5 core stability)
+  const effectiveStability = cfg.hasInstability
+    ? Math.round(game.stability)
+    : Math.max(0, Math.round(100 - (Math.abs(game.centrifuge.omega) / game.centrifuge.maxOmega) * 18 - game.damagedOres * 8));
+  dom['hud-stability-text'].textContent = `${effectiveStability}%`;
+  dom['hud-stability-bar'].style.width = `${effectiveStability}%`;
+  dom['hud-stability-bar'].classList.toggle('low', effectiveStability <= 35);
+
+  // Fracture status indicators
+  const hasActive = game.fractures.some((f) => f.state === 'ACTIVE');
+  const hasWarn = game.fractures.some((f) => f.state === 'WARNING');
+  const fracPill = dom['hud-fracture-pill'];
+  fracPill.className = 'status-pill';
+  if (hasActive) {
+    fracPill.classList.add('active');
+    dom['hud-fracture-text'].textContent = 'FRACTURES: ACTIVE HAZARD';
+  } else if (hasWarn) {
+    fracPill.classList.add('warning');
+    dom['hud-fracture-text'].textContent = 'FRACTURES: IMMINENT';
+  } else {
+    dom['hud-fracture-text'].textContent = 'FRACTURES: DORMANT';
+  }
+
+  const hazPill = dom['hud-hazard-pill'];
+  hazPill.className = 'status-pill';
+  if (game.frostValve.activeTimer > 0) {
+    dom['hud-hazard-text'].textContent = `FROST VALVE: ${game.frostValve.activeTimer.toFixed(1)}s`;
+  } else if (cfg.hasInstability && game.stability < 40) {
+    hazPill.classList.add('active');
+    dom['hud-hazard-text'].textContent = 'CORE INSTABILITY HIGH';
+  } else {
+    dom['hud-hazard-text'].textContent = `DAMAGE: ${game.damagedOres} / ${cfg.maxAllowedDamage}`;
+  }
+
+  // Angular velocity meter
+  const rpm = Math.round(game.centrifuge.omega * 28);
+  dom['hud-rpm-value'].textContent = `${rpm >= 0 ? '+' : ''}${rpm} RPM`;
+  const ratio = game.centrifuge.omega / game.centrifuge.maxOmega;
+  const bar = dom['hud-rpm-bar'];
+  const halfWidth = Math.min(50, Math.abs(ratio) * 50);
+  if (ratio >= 0) {
+    bar.style.left = '50%';
+    bar.style.width = `${halfWidth}%`;
+  } else {
+    bar.style.left = `${50 - halfWidth}%`;
+    bar.style.width = `${halfWidth}%`;
+  }
+
+  // Frost Valve cooldown button feedback
+  const fv = game.frostValve;
+  const valveBtn = dom['btn-frost-valve'];
+  const valveFill = dom['hud-valve-fill'];
+  if (fv.activeTimer > 0) {
+    valveBtn.classList.remove('cooldown');
+    valveBtn.classList.add('ready');
+    valveFill.style.width = `${(fv.activeTimer / cfg.valveDuration) * 100}%`;
+    dom['hud-valve-label'].innerHTML = `CRYO SURGE ${fv.activeTimer.toFixed(1)}s`;
+  } else if (fv.cooldownTimer > 0) {
+    valveBtn.classList.remove('ready');
+    valveBtn.classList.add('cooldown');
+    const readyPct = ((cfg.valveCooldown - fv.cooldownTimer) / cfg.valveCooldown) * 100;
+    valveFill.style.width = `${readyPct}%`;
+    dom['hud-valve-label'].innerHTML = `RECHARGING ${fv.cooldownTimer.toFixed(1)}s`;
+  } else {
+    valveBtn.classList.remove('cooldown');
+    valveBtn.classList.add('ready');
+    valveFill.style.width = '100%';
+    dom['hud-valve-label'].innerHTML = `FROST VALVE <kbd>SPACE</kbd>`;
+  }
+}
+
