@@ -1308,3 +1308,90 @@ function updateOres(dt) {
   }
 }
 
+function checkSegmentCollisionsForList(segmentList, halfThickness, isBumper) {
+  const omega = game.centrifuge.omega;
+  const drumAngle = game.centrifuge.angle;
+
+  for (let s = 0; s < segmentList.length; s++) {
+    const seg = segmentList[s];
+    seg.hitFlash = Math.max(0, seg.hitFlash - 0.06);
+    const pts = getWorldSegmentEndpoints(seg, drumAngle, game.levelElapsed);
+
+    for (let i = 0; i < game.ores.length; i++) {
+      const ore = game.ores[i];
+      if (ore.dead || ore.collected) continue;
+
+      const cp = closestPointOnSegment(ore.x, ore.y, pts.ax, pts.ay, pts.bx, pts.by);
+      let dx = ore.x - cp.x;
+      let dy = ore.y - cp.y;
+      let dist = Math.hypot(dx, dy);
+      const minDist = ore.radius + halfThickness;
+
+      if (dist < minDist) {
+        if (dist < 0.0001) {
+          // Fallback normal perpendicular to segment
+          const sx = pts.bx - pts.ax;
+          const sy = pts.by - pts.ay;
+          const sl = Math.hypot(sx, sy) || 1;
+          dx = -sy / sl;
+          dy = sx / sl;
+          dist = 1;
+        }
+        const nx = dx / dist;
+        const ny = dy / dist;
+
+        // Separate penetration
+        const push = minDist - dist + 0.5;
+        ore.x += nx * push;
+        ore.y += ny * push;
+
+        // Surface velocity at contact point from centrifuge rotation
+        const vSurfX = -omega * cp.y;
+        const vSurfY = omega * cp.x;
+
+        const relVx = ore.vx - vSurfX;
+        const relVy = ore.vy - vSurfY;
+        const relDotN = relVx * nx + relVy * ny;
+
+        if (relDotN < 0) {
+          const restitution = isBumper ? 1.06 : 0.86;
+          const reflVx = relVx - (1 + restitution) * relDotN * nx;
+          const reflVy = relVy - (1 + restitution) * relDotN * ny;
+
+          ore.vx = reflVx + vSurfX * 0.65;
+          ore.vy = reflVy + vSurfY * 0.65;
+
+          // Ensure crisp minimum rebound energy off bumpers
+          if (isBumper) {
+            const postSpd = Math.hypot(ore.vx, ore.vy);
+            if (postSpd < 92) {
+              const boost = 92 / Math.max(1, postSpd);
+              ore.vx *= boost;
+              ore.vy *= boost;
+            }
+            const wasRebounded = ore.hasRebounded;
+            ore.hasRebounded = true;
+            ore.reboundCount += 1;
+            seg.hitFlash = 1.0;
+
+            spawnParticles(cp.x, cp.y, wasRebounded ? '#c084fc' : '#7ef9ff', 10, 125, 2.8);
+            if (!wasRebounded) {
+              addFloatingText(cp.x, cp.y - 14, 'ARMED!', '#7ef9ff');
+            }
+            SoundEngine.bumperRebound();
+          } else {
+            seg.hitFlash = 0.7;
+            spawnParticles(cp.x, cp.y, '#64748b', 5, 70, 2.0);
+            SoundEngine.oreCollision();
+          }
+        }
+      }
+    }
+  }
+}
+
+function checkBumperCollisions() {
+  checkSegmentCollisionsForList(game.bumpers, 5.5, true);
+  checkSegmentCollisionsForList(game.laneWalls, 5.0, false);
+}
+
