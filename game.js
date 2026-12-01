@@ -456,3 +456,132 @@ const LEVELS = [
   }
 ];
 
+// =========================================================================
+// 3. PROCEDURAL WEB AUDIO ENGINE
+// =========================================================================
+
+const SoundEngine = {
+  ctx: null,
+  enabled: true,
+  volume: 0.7,
+  spinOsc: null,
+  spinGain: null,
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  },
+
+  playTone({ freq = 440, endFreq = null, type = 'sine', duration = 0.14, gain = 0.16, delay = 0 }) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    }
+
+    const peak = Math.max(0.001, gain * this.volume);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(peak, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    osc.connect(g);
+    g.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  },
+
+  buttonClick() {
+    this.playTone({ freq: 620, endFreq: 920, type: 'triangle', duration: 0.08, gain: 0.1 });
+  },
+
+  oreCollision() {
+    this.playTone({ freq: 290, endFreq: 180, type: 'sine', duration: 0.07, gain: 0.08 });
+  },
+
+  bumperRebound() {
+    this.playTone({ freq: 520, endFreq: 960, type: 'triangle', duration: 0.11, gain: 0.14 });
+    this.playTone({ freq: 780, endFreq: 1240, type: 'sine', duration: 0.09, gain: 0.07, delay: 0.02 });
+  },
+
+  directBlocked() {
+    this.playTone({ freq: 310, endFreq: 165, type: 'sawtooth', duration: 0.13, gain: 0.09 });
+  },
+
+  correctCollect(streak = 1) {
+    const base = 523.25 + Math.min(streak, 6) * 40;
+    this.playTone({ freq: base, endFreq: base * 1.25, type: 'triangle', duration: 0.14, gain: 0.16 });
+    this.playTone({ freq: base * 1.5, endFreq: base * 2, type: 'sine', duration: 0.2, gain: 0.13, delay: 0.06 });
+  },
+
+  wrongCollect() {
+    this.playTone({ freq: 210, endFreq: 110, type: 'sawtooth', duration: 0.22, gain: 0.14 });
+    this.playTone({ freq: 160, endFreq: 95, type: 'square', duration: 0.18, gain: 0.08, delay: 0.07 });
+  },
+
+  fractureWarning() {
+    this.playTone({ freq: 740, endFreq: 540, type: 'sine', duration: 0.14, gain: 0.09 });
+  },
+
+  fractureImpact() {
+    this.playTone({ freq: 180, endFreq: 55, type: 'sawtooth', duration: 0.28, gain: 0.2 });
+    this.playTone({ freq: 980, endFreq: 260, type: 'triangle', duration: 0.18, gain: 0.12 });
+  },
+
+  frostValve() {
+    this.playTone({ freq: 920, endFreq: 260, type: 'sine', duration: 0.38, gain: 0.18 });
+    this.playTone({ freq: 1380, endFreq: 540, type: 'triangle', duration: 0.34, gain: 0.1, delay: 0.04 });
+  },
+
+  levelComplete() {
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      this.playTone({ freq: f, type: 'triangle', duration: 0.24, gain: 0.16, delay: idx * 0.09 });
+    });
+  },
+
+  gameOver() {
+    const notes = [320, 260, 195, 130];
+    notes.forEach((f, idx) => {
+      this.playTone({ freq: f, type: 'sawtooth', duration: 0.22, gain: 0.13, delay: idx * 0.1 });
+    });
+  },
+
+  updateRotationHum(omegaRatio, isPlaying) {
+    if (!this.enabled || !isPlaying || omegaRatio < 0.04) {
+      if (this.spinGain && this.ctx) {
+        this.spinGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
+      }
+      return;
+    }
+    if (!this.ctx) return;
+    if (!this.spinOsc) {
+      this.spinOsc = this.ctx.createOscillator();
+      this.spinGain = this.ctx.createGain();
+      this.spinOsc.type = 'sine';
+      this.spinOsc.frequency.value = 72;
+      this.spinGain.gain.value = 0.0001;
+      this.spinOsc.connect(this.spinGain);
+      this.spinGain.connect(this.ctx.destination);
+      this.spinOsc.start();
+    }
+    const targetFreq = 68 + omegaRatio * 88;
+    const targetGain = Math.min(0.055, omegaRatio * 0.055 * this.volume);
+    this.spinOsc.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.06);
+    this.spinGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.06);
+  }
+};
+
