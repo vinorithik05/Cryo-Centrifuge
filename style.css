@@ -1103,3 +1103,29 @@ kbd {
   box-shadow: 0 0 48px rgba(244, 63, 94, 0.22);
 }
 
+@media (max-width: 1100px) {
+  #hud-layer {
+    grid-template-columns: 205px 1fr 195px;
+    padding: 10px 12px;
+  }
+
+  .ctrl-btn {
+    padding: 8px 10px;
+    font-size: 0.74rem;
+  }
+
+  .speed-meter-box {
+    min-width: 175px;
+  }
+}
+
+@media (max-width: 900px) {
+  #hud-layer {
+    grid-template-columns: 180px 1fr 170px;
+    gap: 8px;
+  }
+
+  .hud-panel {
+    padding: 9px 10px;
+  }
+}
