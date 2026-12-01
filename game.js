@@ -940,3 +940,163 @@ function getWorldSegmentEndpoints(seg, drumAngle, elapsed) {
   };
 }
 
+// =========================================================================
+// 8. LEVEL LOADING, RESET & TELEMETRY
+// =========================================================================
+
+function loadLevel(levelIndex) {
+  const safeIndex = Math.max(0, Math.min(LEVELS.length - 1, levelIndex));
+  game.currentLevelIndex = safeIndex;
+  const cfg = LEVELS[safeIndex];
+  game.level = cfg;
+
+  // Reset centrifuge state
+  game.centrifuge.angle = 0;
+  game.centrifuge.omega = 0;
+  game.centrifuge.accel = 4.6 * cfg.rotationSensitivity;
+  game.centrifuge.friction = 3.2;
+  game.centrifuge.maxOmega = cfg.maxOmega;
+  game.centrifuge.drumPulse = 0;
+
+  // Reset frost valve
+  game.frostValve.activeTimer = 0;
+  game.frostValve.cooldownTimer = 0;
+  game.frostValve.waveRadius = 0;
+  game.frostValve.waveAlpha = 0;
+
+  // Build runtime level objects from configuration
+  game.ores = [];
+  game.particles = [];
+  game.floatingTexts = [];
+  game.victoryFlash = 0;
+
+  game.bumpers = cfg.bumpers.map((b, i) => ({
+    ...b,
+    id: i,
+    hitFlash: 0
+  }));
+
+  game.laneWalls = cfg.laneWalls.map((w, i) => ({
+    ...w,
+    id: i,
+    hitFlash: 0
+  }));
+
+  game.collectors = cfg.collectors.map((c) => ({
+    ...c,
+    glow: 0,
+    errorGlow: 0
+  }));
+
+  game.fractures = cfg.fractures.map((f) => ({
+    ...f,
+    currentAngle: f.baseAngle,
+    cycleTimer: f.phaseOffset || 0,
+    state: 'DORMANT',
+    warnedThisCycle: false
+  }));
+
+  // Reset stats
+  game.levelTimeLeft = cfg.timeLimit;
+  game.levelElapsed = 0;
+  game.spawnTimer = 0.65; // Quick initial spawn
+  game.nextLauncherIndex = 0;
+  game.levelScore = 0;
+  game.collectedCount = 0;
+  game.correctCount = 0;
+  game.wrongCount = 0;
+  game.damagedOres = 0;
+  game.streak = 0;
+  game.stability = 100;
+  game.shakeTime = 0;
+  game.shakeIntensity = 0;
+  game.screenFlash = { color: '#38bdf8', alpha: 0 };
+
+  // Populate HUD static info
+  dom['hud-level-title'].textContent = `LVL ${cfg.id} · ${cfg.name.toUpperCase()}`;
+  dom['hud-brief-title'].textContent = `LVL ${cfg.id} BRIEF · ${cfg.difficulty}`;
+  dom['hud-brief-text'].textContent = cfg.tutorial;
+  dom['hud-telemetry-log'].innerHTML = '';
+
+  renderOreLegend(cfg);
+  addTelemetryLog(`Vault ${cfg.id}: ${cfg.name} initialized.`, 'good');
+  addTelemetryLog(`Target: ${cfg.targetOres} indirect rebounds.`, 'info');
+
+  setState(GAME_STATES.PLAYING);
+  updateHUD();
+}
+
+function restartLevel() {
+  SoundEngine.buttonClick();
+  loadLevel(game.currentLevelIndex);
+}
+
+function renderOreLegend(cfg) {
+  const box = dom['hud-ore-legend'];
+  box.innerHTML = '';
+  cfg.oreTypes.forEach((typeKey) => {
+    const oreInfo = ORE_TYPES[typeKey];
+    const row = document.createElement('div');
+    row.className = 'ore-chip';
+    row.innerHTML = `
+      <div class="ore-chip-left">
+        <span class="ore-swatch" style="background:${oreInfo.color}; box-shadow: 0 0 8px ${oreInfo.color}"></span>
+        <span>${oreInfo.name}</span>
+      </div>
+      <span class="mono" style="color:${oreInfo.color}; font-size:0.7rem;">${oreInfo.short} RING</span>
+    `;
+    box.appendChild(row);
+  });
+}
+
+function addTelemetryLog(message, kind = 'info') {
+  const list = dom['hud-telemetry-log'];
+  if (!list) return;
+  const li = document.createElement('li');
+  if (kind === 'warn') li.className = 'warn';
+  else if (kind === 'err') li.className = 'err';
+  else if (kind === 'good') li.className = 'good';
+  li.textContent = message;
+  list.prepend(li);
+  while (list.children.length > 6) {
+    list.removeChild(list.lastChild);
+  }
+}
+
+function addFloatingText(x, y, text, color = '#7ef9ff') {
+  game.floatingTexts.push({
+    x,
+    y,
+    text,
+    color,
+    life: 1.25,
+    maxLife: 1.25,
+    vy: -26
+  });
+}
+
+function triggerShake(intensity, duration = 0.22) {
+  if (!game.progress.settings.shake) return;
+  game.shakeIntensity = Math.max(game.shakeIntensity, intensity);
+  game.shakeTime = Math.max(game.shakeTime, duration);
+}
+
+function spawnParticles(x, y, color, count = 14, speed = 130, size = 3.2) {
+  const mult = game.progress.settings.particles ? 1 : 0.45;
+  const total = Math.max(3, Math.round(count * mult));
+  for (let i = 0; i < total; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = speed * (0.35 + Math.random() * 0.85);
+    game.particles.push({
+      x,
+      y,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      life: 0.45 + Math.random() * 0.45,
+      maxLife: 0.9,
+      color,
+      size: size * (0.6 + Math.random() * 0.7)
+    });
+  }
+}
+
