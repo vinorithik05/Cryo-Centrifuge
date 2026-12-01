@@ -835,3 +835,108 @@ function refreshMainMenuUI() {
   dom['menu-play-sub'].textContent = `Launch Level ${lvl.id}: ${lvl.name}`;
 }
 
+function renderLevelSelectCards() {
+  const grid = dom['level-cards-grid'];
+  grid.innerHTML = '';
+
+  LEVELS.forEach((lvl, idx) => {
+    const unlocked = lvl.id <= game.progress.highestUnlockedLevel;
+    const completed = game.progress.completedLevels.includes(lvl.id);
+    const bestScore = game.progress.levelBestScores[lvl.id] || 0;
+    const bestAcc = game.progress.levelBestAccuracy[lvl.id] || 0;
+
+    const card = document.createElement('div');
+    card.className = `level-card ${unlocked ? 'unlocked' : 'locked'}`;
+
+    card.innerHTML = `
+      <div class="level-card-top">
+        <span class="level-num">SECTOR 0${lvl.id} ${completed ? '✓' : unlocked ? '' : '🔒'}</span>
+        <span class="diff-badge ${lvl.diffClass}">${lvl.difficulty}</span>
+      </div>
+      <h3>${lvl.name}</h3>
+      <p>${lvl.description}</p>
+      <div class="level-meta">
+        <span>TARGET: ${lvl.targetOres} ORES</span>
+        <span>TIME: ${lvl.timeLimit}s</span>
+      </div>
+      <div class="level-meta">
+        <span>BEST: ${bestScore}</span>
+        <span>ACC: ${bestAcc}%</span>
+      </div>
+      <button type="button" class="level-launch-btn" ${unlocked ? '' : 'disabled'}>
+        ${unlocked ? (completed ? 'REPLAY SECTOR' : 'LAUNCH SECTOR') : 'LOCKED'}
+      </button>
+    `;
+
+    const btn = card.querySelector('.level-launch-btn');
+    if (unlocked) {
+      btn.addEventListener('click', () => {
+        SoundEngine.buttonClick();
+        loadLevel(idx);
+      });
+    }
+    grid.appendChild(card);
+  });
+}
+
+// =========================================================================
+// 7. VECTOR MATH & GEOMETRY HELPERS
+// =========================================================================
+
+function normalizeAngle(a) {
+  const twoPi = Math.PI * 2;
+  let r = a % twoPi;
+  if (r < 0) r += twoPi;
+  return r;
+}
+
+function shortestAngleDiff(a, b) {
+  let d = normalizeAngle(a - b);
+  if (d > Math.PI) d -= Math.PI * 2;
+  return d;
+}
+
+function isAngleInArc(angle, start, end) {
+  const a = normalizeAngle(angle);
+  const s = normalizeAngle(start);
+  const e = normalizeAngle(end);
+  if (s <= e) {
+    return a >= s && a <= e;
+  }
+  return a >= s || a <= e;
+}
+
+function closestPointOnSegment(px, py, ax, ay, bx, by) {
+  const abx = bx - ax;
+  const aby = by - ay;
+  const lenSq = abx * abx + aby * aby;
+  if (lenSq < 1e-6) return { x: ax, y: ay, t: 0 };
+  let t = ((px - ax) * abx + (py - ay) * aby) / lenSq;
+  t = Math.max(0, Math.min(1, t));
+  return { x: ax + abx * t, y: ay + aby * t, t };
+}
+
+function getWorldSegmentEndpoints(seg, drumAngle, elapsed) {
+  const osc = seg.oscillateAmp
+    ? Math.sin(elapsed * (seg.oscillateSpeed || 1)) * seg.oscillateAmp
+    : 0;
+  const centerAngle = seg.localAngle + drumAngle;
+  const cx = Math.cos(centerAngle) * seg.r;
+  const cy = Math.sin(centerAngle) * seg.r;
+
+  // Tangent direction along the ring + tilt + optional oscillation
+  const tangentAngle = centerAngle + Math.PI * 0.5 + seg.tilt + osc;
+  const halfLen = seg.length * 0.5;
+  const dx = Math.cos(tangentAngle) * halfLen;
+  const dy = Math.sin(tangentAngle) * halfLen;
+
+  return {
+    ax: cx - dx,
+    ay: cy - dy,
+    bx: cx + dx,
+    by: cy + dy,
+    cx,
+    cy
+  };
+}
+
