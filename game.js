@@ -132,4 +132,73 @@ const LEVELS = [
       }
     ]
   },
+  {
+    id: 2,
+    name: 'Dual Chamber',
+    difficulty: 'EASY - MEDIUM',
+    diffClass: 'medium',
+    environment: 'Dual-Chamber Cryogenic Storage Vault',
+    description: 'Split-lane central dividers, three ore densities, and three outer collector rings.',
+    tutorial: 'Split-lane dividers separate inner & outer channels. Use the transfer gates and bank shots off the 3 angled bumpers into Blue, Orange, or Purple rings.',
+    targetOres: 10,
+    timeLimit: 110,
+    maxAllowedDamage: 5,
+    maxActiveOres: 4,
+    spawnInterval: 2.05,
+    launchSpeed: 108,
+    baseOutward: 28,
+    maxOreSpeed: 255,
+    rotationSensitivity: 1.08,
+    maxOmega: 3.0,
+    valveDuration: 3.2,
+    valveCooldown: 6.5,
+    oreTypes: ['blue', 'orange', 'purple'],
+    hasInstability: false,
+    instabilityRate: 0,
+    launchPoints: [
+      { angle: 0.0 },
+      { angle: Math.PI }
+    ],
+    collectors: [
+      { oreType: 'blue', startAngle: -0.52, endAngle: 0.52 },
+      { oreType: 'orange', startAngle: (2 * Math.PI) / 3 - 0.52, endAngle: (2 * Math.PI) / 3 + 0.52 },
+      { oreType: 'purple', startAngle: (4 * Math.PI) / 3 - 0.52, endAngle: (4 * Math.PI) / 3 + 0.52 }
+    ],
+    bumpers: [
+      { r: 158, localAngle: 0.25, length: 94, tilt: 0.68, kind: 'bumper' },
+      { r: 158, localAngle: (2 * Math.PI) / 3 + 0.25, length: 94, tilt: 0.68, kind: 'bumper' },
+      { r: 158, localAngle: (4 * Math.PI) / 3 + 0.25, length: 94, tilt: 0.68, kind: 'bumper' }
+    ],
+    // Dual chamber ring arc dividers creating two connected centrifuge lanes
+    laneWalls: [
+      { r: 108, localAngle: Math.PI * 0.5, length: 76, tilt: Math.PI * 0.5, kind: 'lane' },
+      { r: 108, localAngle: Math.PI * 1.5, length: 76, tilt: Math.PI * 0.5, kind: 'lane' }
+    ],
+    fractures: [
+      {
+        id: 'F1',
+        baseAngle: Math.PI * 0.33,
+        rMin: 120,
+        rMax: 225,
+        arcWidth: 0.42,
+        orbitSpeed: 0,
+        dormantDur: 4.5,
+        warningDur: 2.1,
+        activeDur: 3.2,
+        phaseOffset: 0.5
+      },
+      {
+        id: 'F2',
+        baseAngle: Math.PI * 1.33,
+        rMin: 120,
+        rMax: 225,
+        arcWidth: 0.42,
+        orbitSpeed: 0,
+        dormantDur: 4.5,
+        warningDur: 2.1,
+        activeDur: 3.2,
+        phaseOffset: 4.2
+      }
+    ]
+  },
 ];
