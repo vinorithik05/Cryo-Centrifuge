@@ -45,6 +45,95 @@
         </div>
       </header>
 
+      <!-- LEFT / SIDE HUD -->
+      <aside class="hud-side-left">
+        <section class="hud-panel">
+          <div class="panel-header">
+            <span>COLLECTION PROGRESS</span>
+            <span class="mono cyan" id="hud-progress-ratio">0 / 6</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="hud-progress-bar" style="width: 0%"></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-item">
+              <span class="stat-label">CORRECT</span>
+              <span class="stat-val cyan mono" id="hud-correct-count">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">FAILED / LOST</span>
+              <span class="stat-val danger mono" id="hud-failed-count">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">STREAK</span>
+              <span class="stat-val violet mono" id="hud-streak">x0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">ACCURACY</span>
+              <span class="stat-val mono" id="hud-accuracy">100%</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="hud-panel">
+          <div class="panel-header">
+            <span>VAULT INTEGRITY</span>
+            <span class="mono" id="hud-integrity-text">100%</span>
+          </div>
+          <div class="progress-track integrity-track">
+            <div class="progress-fill integrity-fill" id="hud-integrity-bar" style="width: 100%"></div>
+          </div>
+
+          <div class="panel-header mt-sm">
+            <span>CENTRIFUGE STABILITY</span>
+            <span class="mono" id="hud-stability-text">100%</span>
+          </div>
+          <div class="progress-track stability-track">
+            <div class="progress-fill stability-fill" id="hud-stability-bar" style="width: 100%"></div>
+          </div>
+
+          <div class="hazard-status-row">
+            <div class="status-pill" id="hud-fracture-pill">
+              <span class="status-dot"></span>
+              <span id="hud-fracture-text">FRACTURES: DORMANT</span>
+            </div>
+            <div class="status-pill" id="hud-hazard-pill">
+              <span class="status-dot"></span>
+              <span id="hud-hazard-text">HAZARD: NOMINAL</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Ore Legend / Collector Guide -->
+        <section class="hud-panel compact">
+          <div class="panel-header">
+            <span>ACTIVE ORE TARGETS</span>
+          </div>
+          <div id="hud-ore-legend" class="ore-legend"></div>
+          <div class="rebound-rule-hint">
+            <span class="rule-badge">RULE</span>
+            <span>Rebound off angled bumpers before entering matching collector rings.</span>
+          </div>
+        </section>
+      </aside>
+
+      <!-- RIGHT SIDE: Tutorial / Live Event Feed -->
+      <aside class="hud-side-right">
+        <section class="hud-panel compact" id="hud-tutorial-panel">
+          <div class="panel-header">
+            <span id="hud-brief-title">MISSION BRIEF</span>
+          </div>
+          <p class="brief-text" id="hud-brief-text"></p>
+        </section>
+
+        <section class="hud-panel compact">
+          <div class="panel-header">
+            <span>TELEMETRY LOG</span>
+          </div>
+          <ul id="hud-telemetry-log" class="telemetry-log"></ul>
+        </section>
+      </aside>
+
     </div>
   </div>
 </body>
