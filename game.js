@@ -273,4 +273,88 @@ const LEVELS = [
       }
     ]
   },
+  {
+    id: 4,
+    name: 'Pressure Collapse',
+    difficulty: 'HARD',
+    diffClass: 'hard',
+    environment: 'Damaged Cryogenic Pressure Vault',
+    description: 'Four ore types, pivoting rotating bumpers, faster ores, and rapid pressure fractures.',
+    tutorial: 'High-pressure vault! Emerald Cryo-Beryl enters rotation. Bumpers pivot independently—time your spin and Frost Valve bursts to tame fast rebounds.',
+    targetOres: 18,
+    timeLimit: 90,
+    maxAllowedDamage: 6,
+    maxActiveOres: 5,
+    spawnInterval: 1.6,
+    launchSpeed: 124,
+    baseOutward: 33,
+    maxOreSpeed: 295,
+    rotationSensitivity: 1.28,
+    maxOmega: 3.45,
+    valveDuration: 3.0,
+    valveCooldown: 6.5,
+    oreTypes: ['blue', 'orange', 'purple', 'emerald'],
+    hasInstability: false,
+    instabilityRate: 0,
+    launchPoints: [
+      { angle: 0.2 },
+      { angle: Math.PI * 0.5 + 0.2 },
+      { angle: Math.PI + 0.2 },
+      { angle: Math.PI * 1.5 + 0.2 }
+    ],
+    collectors: [
+      { oreType: 'blue', startAngle: -0.36, endAngle: 0.36 },
+      { oreType: 'orange', startAngle: Math.PI * 0.5 - 0.36, endAngle: Math.PI * 0.5 + 0.36 },
+      { oreType: 'purple', startAngle: Math.PI - 0.36, endAngle: Math.PI + 0.36 },
+      { oreType: 'emerald', startAngle: Math.PI * 1.5 - 0.36, endAngle: Math.PI * 1.5 + 0.36 }
+    ],
+    bumpers: [
+      { r: 162, localAngle: 0.35, length: 82, tilt: 0.58, oscillateAmp: 0.42, oscillateSpeed: 1.35, kind: 'bumper' },
+      { r: 162, localAngle: Math.PI * 0.5 + 0.35, length: 82, tilt: -0.58, oscillateAmp: 0.42, oscillateSpeed: -1.35, kind: 'bumper' },
+      { r: 162, localAngle: Math.PI + 0.35, length: 82, tilt: 0.58, oscillateAmp: 0.42, oscillateSpeed: 1.35, kind: 'bumper' },
+      { r: 162, localAngle: Math.PI * 1.5 + 0.35, length: 82, tilt: -0.58, oscillateAmp: 0.42, oscillateSpeed: -1.35, kind: 'bumper' }
+    ],
+    laneWalls: [
+      { r: 104, localAngle: 0.0, length: 54, tilt: Math.PI * 0.5, kind: 'lane' },
+      { r: 104, localAngle: Math.PI, length: 54, tilt: Math.PI * 0.5, kind: 'lane' }
+    ],
+    fractures: [
+      {
+        id: 'F1',
+        baseAngle: 0.75,
+        rMin: 122,
+        rMax: 228,
+        arcWidth: 0.36,
+        orbitSpeed: 0.42,
+        dormantDur: 3.1,
+        warningDur: 1.6,
+        activeDur: 3.3,
+        phaseOffset: 0.0
+      },
+      {
+        id: 'F2',
+        baseAngle: 2.85,
+        rMin: 112,
+        rMax: 210,
+        arcWidth: 0.36,
+        orbitSpeed: -0.38,
+        dormantDur: 3.2,
+        warningDur: 1.6,
+        activeDur: 3.3,
+        phaseOffset: 2.2
+      },
+      {
+        id: 'F3',
+        baseAngle: 4.9,
+        rMin: 130,
+        rMax: 230,
+        arcWidth: 0.34,
+        orbitSpeed: 0.25,
+        dormantDur: 3.4,
+        warningDur: 1.6,
+        activeDur: 3.0,
+        phaseOffset: 4.5
+      }
+    ]
+  },
 ];
