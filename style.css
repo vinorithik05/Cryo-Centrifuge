@@ -451,3 +451,142 @@ kbd {
   color: #a7f3d0;
 }
 
+/* BOTTOM CONTROLS */
+.hud-bottom {
+  grid-area: bottom;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.control-cluster,
+.action-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ctrl-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-border-strong);
+  background: linear-gradient(180deg, rgba(16, 42, 82, 0.9), rgba(7, 21, 46, 0.94));
+  color: var(--text-main);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--cyan-bright);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  transform: translateY(-1px);
+}
+
+.ctrl-btn:active,
+.ctrl-btn.pressed {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 0 24px rgba(126, 249, 255, 0.55);
+  border-color: var(--cyan-bright);
+}
+
+.ctrl-icon {
+  font-size: 1.05rem;
+  color: var(--cyan-bright);
+}
+
+.valve-btn {
+  min-width: 190px;
+  justify-content: center;
+  border-color: rgba(168, 85, 247, 0.75);
+  background: linear-gradient(180deg, rgba(45, 22, 85, 0.9), rgba(17, 16, 48, 0.95));
+}
+
+.valve-btn.ready {
+  box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+}
+
+.valve-btn.cooldown {
+  opacity: 0.78;
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.valve-progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 100%;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(168, 85, 247, 0.32));
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+.valve-btn .ctrl-icon,
+.valve-btn .ctrl-text {
+  position: relative;
+  z-index: 1;
+}
+
+.util-btn.danger-outline:hover {
+  border-color: var(--danger);
+  box-shadow: 0 0 16px rgba(244, 63, 94, 0.38);
+}
+
+.speed-meter-box {
+  min-width: 220px;
+  padding: 8px 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  backdrop-filter: blur(10px);
+}
+
+.speed-meter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.bipolar-meter {
+  position: relative;
+  height: 8px;
+  background: rgba(10, 25, 52, 0.95);
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  overflow: hidden;
+}
+
+.bipolar-center {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.45);
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.bipolar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0%;
+  background: linear-gradient(90deg, #38bdf8, #a855f7);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+}
+
