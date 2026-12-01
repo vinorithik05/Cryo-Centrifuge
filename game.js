@@ -1100,3 +1100,57 @@ function spawnParticles(x, y, color, count = 14, speed = 130, size = 3.2) {
   }
 }
 
+// =========================================================================
+// 9. CORE GAMEPLAY SIMULATION FUNCTIONS
+// =========================================================================
+
+function updateCentrifuge(dt) {
+  const c = game.centrifuge;
+  const leftPressed = game.input.left || game.input.mouseLeft;
+  const rightPressed = game.input.right || game.input.mouseRight;
+
+  let dir = 0;
+  if (leftPressed && !rightPressed) dir = -1;
+  else if (rightPressed && !leftPressed) dir = 1;
+
+  if (dir !== 0) {
+    c.omega += dir * c.accel * dt;
+  } else {
+    c.omega *= Math.exp(-c.friction * dt);
+    if (Math.abs(c.omega) < 0.01) c.omega = 0;
+  }
+
+  c.omega = Math.max(-c.maxOmega, Math.min(c.maxOmega, c.omega));
+  c.angle = normalizeAngle(c.angle + c.omega * dt);
+  c.drumPulse += dt * (1.8 + Math.abs(c.omega) * 1.4);
+
+  // Update visual press states for bottom control buttons
+  dom['btn-rotate-left'].classList.toggle('pressed', leftPressed);
+  dom['btn-rotate-right'].classList.toggle('pressed', rightPressed);
+
+  SoundEngine.updateRotationHum(Math.abs(c.omega) / c.maxOmega, true);
+}
+
+function activateFrostValve() {
+  if (game.state !== GAME_STATES.PLAYING) return;
+  const fv = game.frostValve;
+  if (fv.cooldownTimer > 0 || fv.activeTimer > 0) return;
+
+  const cfg = game.level;
+  fv.activeTimer = cfg.valveDuration;
+  fv.cooldownTimer = cfg.valveCooldown;
+  fv.waveRadius = WORLD.DRUM_RADIUS;
+  fv.waveAlpha = 1.0;
+
+  if (cfg.hasInstability) {
+    game.stability = Math.min(100, game.stability + 20);
+    addTelemetryLog('Frost Valve stabilized Cryo Core (+20%)!', 'good');
+  } else {
+    addTelemetryLog('Frost Valve engaged: Ores slowed, fractures paused.', 'good');
+  }
+
+  addFloatingText(0, -76, 'FROST VALVE ACTIVE', '#7ef9ff');
+  spawnParticles(0, 0, '#7ef9ff', 28, 175, 3.6);
+  SoundEngine.frostValve();
+}
+
