@@ -1154,3 +1154,157 @@ function activateFrostValve() {
   SoundEngine.frostValve();
 }
 
+function spawnNextOre() {
+  const cfg = game.level;
+  if (game.ores.length >= cfg.maxActiveOres) return;
+
+  const lp = cfg.launchPoints[game.nextLauncherIndex % cfg.launchPoints.length];
+  game.nextLauncherIndex++;
+
+  // Pick ore type with balanced cycling + slight randomness
+  const typeIndex = (game.nextLauncherIndex + Math.floor(Math.random() * cfg.oreTypes.length)) % cfg.oreTypes.length;
+  const typeKey = cfg.oreTypes[typeIndex];
+  const spec = ORE_TYPES[typeKey];
+
+  const worldAngle = lp.angle + game.centrifuge.angle;
+  const spawnR = WORLD.DRUM_RADIUS + spec.radius + 8;
+  const x = Math.cos(worldAngle) * spawnR;
+  const y = Math.sin(worldAngle) * spawnR;
+
+  // Launch slightly ahead of radial direction so ores naturally sweep toward bumpers
+  const launchDir = worldAngle + (Math.random() - 0.5) * 0.25;
+  const spd = cfg.launchSpeed / Math.sqrt(spec.density);
+
+  game.ores.push({
+    id: game.nextOreId++,
+    type: typeKey,
+    x,
+    y,
+    vx: Math.cos(launchDir) * spd - Math.sin(worldAngle) * game.centrifuge.omega * 26,
+    vy: Math.sin(launchDir) * spd + Math.cos(worldAngle) * game.centrifuge.omega * 26,
+    radius: spec.radius,
+    density: spec.density,
+    color: spec.color,
+    coreColor: spec.coreColor,
+    glow: spec.glow,
+    hasRebounded: false,
+    reboundCount: 0,
+    collected: false,
+    dead: false,
+    age: 0,
+    trail: []
+  });
+
+  spawnParticles(x, y, spec.color, 8, 70, 2.4);
+}
+
+function updateOres(dt) {
+  const cfg = game.level;
+  const omega = game.centrifuge.omega;
+  const valveSlow = game.frostValve.activeTimer > 0;
+
+  for (let i = 0; i < game.ores.length; i++) {
+    const ore = game.ores[i];
+    if (ore.dead || ore.collected) continue;
+
+    ore.age += dt;
+    const r = Math.hypot(ore.x, ore.y) || 0.001;
+    const ux = ore.x / r;
+    const uy = ore.y / r;
+    const tx = -uy;
+    const ty = ux;
+
+    // Centrifugal force based on rotating system + density
+    const centrifugalAcc = (omega * omega) * r * (0.26 + 0.14 * ore.density);
+    // Gentle baseline separation force so ores keep advancing outward
+    const outwardAcc = cfg.baseOutward * (0.8 + 0.25 * ore.density);
+
+    ore.vx += ux * (centrifugalAcc + outwardAcc) * dt;
+    ore.vy += uy * (centrifugalAcc + outwardAcc) * dt;
+
+    // Rotational fluid coupling (tangential drag toward spinning drum)
+    const vTan = ore.vx * tx + ore.vy * ty;
+    const targetTan = omega * r * 0.55;
+    const swirlAcc = (targetTan - vTan) * 1.15;
+    ore.vx += tx * swirlAcc * dt;
+    ore.vy += ty * swirlAcc * dt;
+
+    // Ambient damping + Frost Valve cryo-viscosity brake
+    const damping = valveSlow ? Math.exp(-2.8 * dt) : Math.exp(-0.32 * dt);
+    ore.vx *= damping;
+    ore.vy *= damping;
+
+    // Clamp max velocity
+    const maxSpd = valveSlow ? cfg.maxOreSpeed * 0.48 : cfg.maxOreSpeed;
+    const spd = Math.hypot(ore.vx, ore.vy);
+    if (spd > maxSpd) {
+      ore.vx = (ore.vx / spd) * maxSpd;
+      ore.vy = (ore.vy / spd) * maxSpd;
+    }
+
+    ore.x += ore.vx * dt;
+    ore.y += ore.vy * dt;
+
+    // Inner density drum core collision
+    const newR = Math.hypot(ore.x, ore.y) || 0.001;
+    const minR = WORLD.DRUM_RADIUS + ore.radius + 1;
+    if (newR < minR) {
+      const nux = ore.x / newR;
+      const nuy = ore.y / newR;
+      ore.x = nux * minR;
+      ore.y = nuy * minR;
+      const vDotN = ore.vx * nux + ore.vy * nuy;
+      if (vDotN < 0) {
+        ore.vx -= 1.85 * vDotN * nux;
+        ore.vy -= 1.85 * vDotN * nuy;
+      }
+    }
+
+    // Record motion trail
+    ore.trail.push({ x: ore.x, y: ore.y });
+    if (ore.trail.length > 10) ore.trail.shift();
+  }
+
+  // Ore-to-ore elastic collisions
+  for (let i = 0; i < game.ores.length; i++) {
+    const a = game.ores[i];
+    if (a.dead || a.collected) continue;
+    for (let j = i + 1; j < game.ores.length; j++) {
+      const b = game.ores[j];
+      if (b.dead || b.collected) continue;
+
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = a.radius + b.radius;
+
+      if (dist > 0.001 && dist < minDist) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = (minDist - dist) * 0.5;
+        a.x -= nx * overlap;
+        a.y -= ny * overlap;
+        b.x += nx * overlap;
+        b.y += ny * overlap;
+
+        const rvx = b.vx - a.vx;
+        const rvy = b.vy - a.vy;
+        const velAlongNormal = rvx * nx + rvy * ny;
+        if (velAlongNormal < 0) {
+          const restitution = 0.88;
+          const jImpulse = (-(1 + restitution) * velAlongNormal) / (1 / a.density + 1 / b.density);
+          a.vx -= (jImpulse / a.density) * nx;
+          a.vy -= (jImpulse / a.density) * ny;
+          b.vx += (jImpulse / b.density) * nx;
+          b.vy += (jImpulse / b.density) * ny;
+
+          if (game.levelElapsed - game.lastAudioClashTime > 0.12) {
+            SoundEngine.oreCollision();
+            game.lastAudioClashTime = game.levelElapsed;
+          }
+        }
+      }
+    }
+  }
+}
+
