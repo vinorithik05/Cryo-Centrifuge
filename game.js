@@ -357,4 +357,102 @@ const LEVELS = [
       }
     ]
   },
+  {
+    id: 5,
+    name: 'Cryo Core',
+    difficulty: 'FINAL CHALLENGE',
+    diffClass: 'final',
+    environment: 'Underground Cryogenic Reactor Vault',
+    description: 'All mechanics combined with live Reactor Instability. Stabilize the Cryo Core!',
+    tutorial: 'FINAL CORE: Reactor stability drains continuously and drops on fracture hits! Correct collections (+6%) and Frost Valve pulses (+20%) restore stability. Collect 24 ores before time or stability runs out!',
+    targetOres: 24,
+    timeLimit: 100,
+    maxAllowedDamage: 6,
+    maxActiveOres: 5,
+    spawnInterval: 1.45,
+    launchSpeed: 128,
+    baseOutward: 35,
+    maxOreSpeed: 310,
+    rotationSensitivity: 1.32,
+    maxOmega: 3.65,
+    valveDuration: 3.2,
+    valveCooldown: 6.0,
+    oreTypes: ['blue', 'orange', 'purple', 'emerald'],
+    hasInstability: true,
+    instabilityRate: 2.45, // stability % drained per second when valve inactive
+    launchPoints: [
+      { angle: 0.0 },
+      { angle: Math.PI * 0.5 },
+      { angle: Math.PI },
+      { angle: Math.PI * 1.5 }
+    ],
+    collectors: [
+      { oreType: 'blue', startAngle: -0.34, endAngle: 0.34 },
+      { oreType: 'orange', startAngle: Math.PI * 0.5 - 0.34, endAngle: Math.PI * 0.5 + 0.34 },
+      { oreType: 'purple', startAngle: Math.PI - 0.34, endAngle: Math.PI + 0.34 },
+      { oreType: 'emerald', startAngle: Math.PI * 1.5 - 0.34, endAngle: Math.PI * 1.5 + 0.34 }
+    ],
+    bumpers: [
+      { r: 170, localAngle: 0.32, length: 78, tilt: 0.62, oscillateAmp: 0.35, oscillateSpeed: 1.45, kind: 'bumper' },
+      { r: 170, localAngle: Math.PI * 0.5 + 0.32, length: 78, tilt: -0.62, oscillateAmp: 0.35, oscillateSpeed: -1.45, kind: 'bumper' },
+      { r: 170, localAngle: Math.PI + 0.32, length: 78, tilt: 0.62, oscillateAmp: 0.35, oscillateSpeed: 1.45, kind: 'bumper' },
+      { r: 170, localAngle: Math.PI * 1.5 + 0.32, length: 78, tilt: -0.62, oscillateAmp: 0.35, oscillateSpeed: -1.45, kind: 'bumper' },
+      { r: 118, localAngle: Math.PI * 0.25, length: 58, tilt: 0.78, oscillateAmp: 0.5, oscillateSpeed: 1.9, kind: 'bumper' }
+    ],
+    laneWalls: [
+      { r: 102, localAngle: Math.PI * 0.75, length: 52, tilt: 0.15, kind: 'lane' },
+      { r: 102, localAngle: Math.PI * 1.75, length: 52, tilt: 0.15, kind: 'lane' }
+    ],
+    fractures: [
+      {
+        id: 'F1',
+        baseAngle: 0.65,
+        rMin: 124,
+        rMax: 228,
+        arcWidth: 0.35,
+        orbitSpeed: 0.48,
+        dormantDur: 2.9,
+        warningDur: 1.5,
+        activeDur: 3.4,
+        phaseOffset: 0.0
+      },
+      {
+        id: 'F2',
+        baseAngle: 2.25,
+        rMin: 110,
+        rMax: 205,
+        arcWidth: 0.35,
+        orbitSpeed: -0.44,
+        dormantDur: 3.0,
+        warningDur: 1.5,
+        activeDur: 3.3,
+        phaseOffset: 1.8
+      },
+      {
+        id: 'F3',
+        baseAngle: 3.85,
+        rMin: 128,
+        rMax: 230,
+        arcWidth: 0.35,
+        orbitSpeed: 0.36,
+        dormantDur: 3.1,
+        warningDur: 1.5,
+        activeDur: 3.2,
+        phaseOffset: 3.6
+      },
+      {
+        id: 'F4',
+        baseAngle: 5.2,
+        rMin: 98,
+        rMax: 185,
+        arcWidth: 0.32,
+        orbitSpeed: -0.52,
+        dormantDur: 3.3,
+        warningDur: 1.5,
+        activeDur: 3.0,
+        phaseOffset: 5.0
+      }
+    ]
+  }
 ];
+
