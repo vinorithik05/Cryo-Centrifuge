@@ -2381,3 +2381,251 @@ function renderFloatingTexts(ctx) {
   ctx.restore();
 }
 
+// =========================================================================
+// 12. INPUT HANDLING & UI WIRING
+// =========================================================================
+
+function bindEvents() {
+  window.addEventListener('resize', resizeCanvas);
+
+  // Keyboard controls
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'ArrowLeft') {
+      e.preventDefault();
+      game.input.left = true;
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault();
+      game.input.right = true;
+    } else if (e.code === 'Space') {
+      if (game.state === GAME_STATES.PLAYING) {
+        e.preventDefault();
+        activateFrostValve();
+      }
+    } else if (e.code === 'KeyP') {
+      if (game.state === GAME_STATES.PLAYING) {
+        SoundEngine.buttonClick();
+        setState(GAME_STATES.PAUSED);
+      } else if (game.state === GAME_STATES.PAUSED) {
+        SoundEngine.buttonClick();
+        setState(GAME_STATES.PLAYING);
+      }
+    } else if (e.code === 'Escape') {
+      if (game.state === GAME_STATES.PLAYING) {
+        SoundEngine.buttonClick();
+        setState(GAME_STATES.PAUSED);
+      } else if (game.state === GAME_STATES.PAUSED) {
+        SoundEngine.buttonClick();
+        setState(GAME_STATES.PLAYING);
+      } else if (
+        game.state === GAME_STATES.LEVEL_SELECT ||
+        game.state === GAME_STATES.HOW_TO_PLAY ||
+        game.state === GAME_STATES.SETTINGS
+      ) {
+        SoundEngine.buttonClick();
+        setState(GAME_STATES.MAIN_MENU);
+      }
+    } else if (e.code === 'KeyR') {
+      if (game.state === GAME_STATES.PLAYING || game.state === GAME_STATES.PAUSED || game.state === GAME_STATES.GAME_OVER) {
+        restartLevel();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft') game.input.left = false;
+    if (e.code === 'ArrowRight') game.input.right = false;
+  });
+
+  // Holdable Mouse / Pointer Rotation Buttons
+  const bindHoldButton = (btn, prop) => {
+    const down = (e) => {
+      e.preventDefault();
+      SoundEngine.init();
+      game.input[prop] = true;
+    };
+    const up = () => {
+      game.input[prop] = false;
+    };
+    btn.addEventListener('pointerdown', down);
+    window.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('pointercancel', up);
+  };
+
+  bindHoldButton(dom['btn-rotate-left'], 'mouseLeft');
+  bindHoldButton(dom['btn-rotate-right'], 'mouseRight');
+
+  dom['btn-frost-valve'].addEventListener('click', () => activateFrostValve());
+  dom['btn-pause'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    if (game.state === GAME_STATES.PLAYING) setState(GAME_STATES.PAUSED);
+  });
+  dom['btn-restart'].addEventListener('click', restartLevel);
+
+  // Main Menu buttons
+  dom['menu-btn-play'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    const idx = Math.max(0, Math.min(LEVELS.length - 1, game.progress.highestUnlockedLevel - 1));
+    loadLevel(idx);
+  });
+  dom['menu-btn-levels'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.LEVEL_SELECT);
+  });
+  dom['menu-btn-howto'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.HOW_TO_PLAY);
+  });
+  dom['menu-btn-settings'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.SETTINGS);
+  });
+  dom['menu-btn-exit'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.EXIT);
+  });
+
+  // Back buttons
+  dom['levels-btn-back'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.MAIN_MENU);
+  });
+  dom['howto-btn-back'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.MAIN_MENU);
+  });
+  dom['settings-btn-back'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.MAIN_MENU);
+  });
+
+  // Settings controls
+  dom['setting-sfx'].addEventListener('change', (e) => {
+    game.progress.settings.sfx = e.target.checked;
+    applySettingsToEngine();
+    saveProgress();
+    SoundEngine.buttonClick();
+  });
+  dom['setting-volume'].addEventListener('input', (e) => {
+    game.progress.settings.volume = Number(e.target.value);
+    applySettingsToEngine();
+    saveProgress();
+  });
+  dom['setting-shake'].addEventListener('change', (e) => {
+    game.progress.settings.shake = e.target.checked;
+    saveProgress();
+    SoundEngine.buttonClick();
+  });
+  dom['setting-particles'].addEventListener('change', (e) => {
+    game.progress.settings.particles = e.target.checked;
+    saveProgress();
+    SoundEngine.buttonClick();
+  });
+  dom['setting-btn-reset'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    game.progress = JSON.parse(JSON.stringify(DEFAULT_PROGRESS));
+    saveProgress();
+    applySettingsToEngine();
+    refreshMainMenuUI();
+    dom['setting-btn-reset'].textContent = 'DATA CLEARED ✓';
+    setTimeout(() => {
+      dom['setting-btn-reset'].textContent = 'RESET DATA';
+    }, 1400);
+  });
+
+  // Pause modal
+  dom['pause-btn-resume'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.PLAYING);
+  });
+  dom['pause-btn-restart'].addEventListener('click', restartLevel);
+  dom['pause-btn-menu'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.MAIN_MENU);
+  });
+
+  // Level Complete modal
+  dom['complete-btn-next'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    loadLevel(game.currentLevelIndex + 1);
+  });
+  dom['complete-btn-replay'].addEventListener('click', restartLevel);
+  dom['complete-btn-menu'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.MAIN_MENU);
+  });
+
+  // Game Over modal
+  dom['gameover-btn-retry'].addEventListener('click', restartLevel);
+  dom['gameover-btn-menu'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.MAIN_MENU);
+  });
+
+  // Final Victory modal
+  dom['victory-btn-again'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    loadLevel(0);
+  });
+  dom['victory-btn-menu'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.MAIN_MENU);
+  });
+
+  // Exit Standby modal
+  dom['exit-btn-reenter'].addEventListener('click', () => {
+    SoundEngine.buttonClick();
+    setState(GAME_STATES.MAIN_MENU);
+  });
+}
+
+// =========================================================================
+// 13. GAME INITIALIZATION & REQUESTANIMATIONFRAME LOOP
+// =========================================================================
+
+function initAmbientIce() {
+  game.ambientIce = [];
+  for (let i = 0; i < 48; i++) {
+    game.ambientIce.push({
+      x: (Math.random() - 0.5) * 1300,
+      y: (Math.random() - 0.5) * 900,
+      vx: (Math.random() - 0.5) * 14,
+      vy: 8 + Math.random() * 18,
+      rot: Math.random() * Math.PI,
+      vRot: (Math.random() - 0.5) * 1.1,
+      size: 2 + Math.random() * 4,
+      alpha: 0.14 + Math.random() * 0.35,
+      color: i % 3 === 0 ? '#c084fc' : '#67e8f9'
+    });
+  }
+}
+
+function gameLoop(timestamp) {
+  if (!game.lastTimestamp) game.lastTimestamp = timestamp;
+  const rawDt = (timestamp - game.lastTimestamp) / 1000;
+  game.lastTimestamp = timestamp;
+
+  // Clamp dt to protect physics against tab-switch spikes
+  const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+  updateGame(dt);
+  renderGame();
+
+  requestAnimationFrame(gameLoop);
+}
+
+function initGame() {
+  cacheDOM();
+  game.canvas = dom['game-canvas'];
+  game.ctx = game.canvas.getContext('2d');
+
+  loadProgress();
+  initAmbientIce();
+  resizeCanvas();
+  bindEvents();
+  setState(GAME_STATES.MAIN_MENU);
+
+  requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener('DOMContentLoaded', initGame);
