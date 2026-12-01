@@ -1845,3 +1845,539 @@ function updateHUD() {
   }
 }
 
+// =========================================================================
+// 11. HTML5 CANVAS RENDERING ENGINE
+// =========================================================================
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  game.width = window.innerWidth;
+  game.height = window.innerHeight;
+  game.canvas.width = Math.floor(game.width * dpr);
+  game.canvas.height = Math.floor(game.height * dpr);
+  game.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  // Reserve space for side/top/bottom HUD panels based on responsive breakpoints
+  const sideUsed = game.width <= 900 ? 375 : game.width <= 1100 ? 430 : 560;
+  const availW = Math.max(240, game.width - sideUsed);
+  const availH = Math.max(260, game.height - 165);
+  game.viewScale = Math.max(0.38, Math.min(availW / 625, availH / 610, 1.32));
+}
+
+function renderGame() {
+  const ctx = game.ctx;
+  const w = game.width;
+  const h = game.height;
+
+  ctx.clearRect(0, 0, w, h);
+
+  // Background cryogenic vault gradient
+  const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.48, 30, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  bgGrad.addColorStop(0, '#0c2348');
+  bgGrad.addColorStop(0.5, '#061329');
+  bgGrad.addColorStop(1, '#020713');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  ctx.translate(w * 0.5, h * 0.5);
+
+  // Screen shake offset
+  if (game.shakeTime > 0) {
+    const sx = (Math.random() - 0.5) * 2 * game.shakeIntensity;
+    const sy = (Math.random() - 0.5) * 2 * game.shakeIntensity;
+    ctx.translate(sx, sy);
+  }
+
+  ctx.scale(game.viewScale, game.viewScale);
+
+  // Draw ambient drifting ice crystals across the vault
+  renderAmbientIce(ctx);
+
+  // If in menus (no active level playing), render animated cryogenic silhouette
+  const inGameScene = [
+    GAME_STATES.PLAYING,
+    GAME_STATES.PAUSED,
+    GAME_STATES.LEVEL_COMPLETE,
+    GAME_STATES.GAME_OVER,
+    GAME_STATES.FINAL_VICTORY
+  ].includes(game.state);
+
+  if (!inGameScene || !game.level) {
+    renderMenuBackdropCentrifuge(ctx);
+    ctx.restore();
+    return;
+  }
+
+  // Render full active centrifuge scene
+  renderVaultCasing(ctx);
+  renderCollectorRings(ctx);
+  renderFrostFractures(ctx);
+  renderRotatingMachinery(ctx);
+  renderLaneWallsAndBumpers(ctx);
+  renderFrostValveWave(ctx);
+  renderOres(ctx);
+  renderParticles(ctx);
+  renderFloatingTexts(ctx);
+
+  ctx.restore();
+
+  // Screen flash overlay on heavy impacts
+  if (game.screenFlash.alpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = game.screenFlash.alpha;
+    ctx.fillStyle = game.screenFlash.color;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+}
+
+function renderAmbientIce(ctx) {
+  ctx.save();
+  for (let i = 0; i < game.ambientIce.length; i++) {
+    const p = game.ambientIce[i];
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.globalAlpha = p.alpha;
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-p.size, 0);
+    ctx.lineTo(p.size, 0);
+    ctx.moveTo(0, -p.size);
+    ctx.lineTo(0, p.size);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function renderMenuBackdropCentrifuge(ctx) {
+  const t = game.elapsedMenuTime;
+  ctx.save();
+  ctx.globalAlpha = 0.42;
+
+  // Outer glowing rings
+  ctx.strokeStyle = '#1e4e7a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 270, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.rotate(t * 0.22);
+  ctx.setLineDash([28, 16]);
+  ctx.strokeStyle = '#38bdf8';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, 225, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.save();
+  ctx.rotate(-t * 0.35);
+  ctx.setLineDash([14, 22]);
+  ctx.strokeStyle = '#a855f7';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, 155, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  const coreGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 90);
+  coreGrad.addColorStop(0, 'rgba(126, 249, 255, 0.5)');
+  coreGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = coreGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, 90, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function renderVaultCasing(ctx) {
+  // Metallic outer industrial casing
+  const outerGrad = ctx.createRadialGradient(0, 0, 60, 0, 0, WORLD.TOTAL_BOUND_RADIUS);
+  outerGrad.addColorStop(0, '#0a1c3a');
+  outerGrad.addColorStop(0.82, '#07152d');
+  outerGrad.addColorStop(1, '#040b18');
+
+  ctx.beginPath();
+  ctx.arc(0, 0, WORLD.TOTAL_BOUND_RADIUS, 0, Math.PI * 2);
+  ctx.fillStyle = outerGrad;
+  ctx.fill();
+
+  // Outer industrial flange ring
+  ctx.beginPath();
+  ctx.arc(0, 0, WORLD.COLLECTOR_OUTER_RADIUS + 8, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Inner chamber wall (between collectors)
+  ctx.beginPath();
+  ctx.arc(0, 0, WORLD.CHAMBER_OUTER_RADIUS, 0, Math.PI * 2);
+  ctx.strokeStyle = '#25456d';
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  // Subtle concentric grid rings inside chamber
+  ctx.save();
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
+  ctx.lineWidth = 1;
+  [105, 160, 212].forEach((rad) => {
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function renderCollectorRings(ctx) {
+  const midR = (WORLD.COLLECTOR_INNER_RADIUS + WORLD.COLLECTOR_OUTER_RADIUS) * 0.5;
+  const bandWidth = WORLD.COLLECTOR_OUTER_RADIUS - WORLD.COLLECTOR_INNER_RADIUS;
+
+  for (let i = 0; i < game.collectors.length; i++) {
+    const col = game.collectors[i];
+    const spec = ORE_TYPES[col.oreType];
+
+    ctx.save();
+    // Base collector arc glow
+    ctx.beginPath();
+    ctx.arc(0, 0, midR, col.startAngle, col.endAngle);
+    ctx.strokeStyle = col.errorGlow > 0.05 ? '#f43f5e' : spec.color;
+    ctx.lineWidth = bandWidth * (0.72 + col.glow * 0.35);
+    ctx.lineCap = 'butt';
+    ctx.globalAlpha = 0.35 + col.glow * 0.6;
+    ctx.shadowColor = col.errorGlow > 0.05 ? '#f43f5e' : spec.color;
+    ctx.shadowBlur = 14 + col.glow * 24;
+    ctx.stroke();
+
+    // Inner bright receptor rail
+    ctx.beginPath();
+    ctx.arc(0, 0, WORLD.COLLECTOR_INNER_RADIUS + 2, col.startAngle + 0.02, col.endAngle - 0.02);
+    ctx.strokeStyle = col.errorGlow > 0.05 ? '#fecdd3' : spec.coreColor;
+    ctx.lineWidth = 4;
+    ctx.globalAlpha = 0.85;
+    ctx.stroke();
+
+    // Collector Label outside rim
+    const midA = (col.startAngle + col.endAngle) * 0.5;
+    const labelR = WORLD.COLLECTOR_OUTER_RADIUS + 18;
+    const lx = Math.cos(midA) * labelR;
+    const ly = Math.sin(midA) * labelR;
+    ctx.globalAlpha = 0.92;
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = spec.coreColor;
+    ctx.font = 'bold 11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(spec.short, lx, ly);
+    ctx.restore();
+  }
+}
+
+function renderFrostFractures(ctx) {
+  for (let i = 0; i < game.fractures.length; i++) {
+    const frac = game.fractures[i];
+    const startA = frac.currentAngle - frac.arcWidth * 0.5;
+    const endA = frac.currentAngle + frac.arcWidth * 0.5;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, frac.rMax, startA, endA);
+    ctx.arc(0, 0, frac.rMin, endA, startA, true);
+    ctx.closePath();
+
+    if (frac.state === 'DORMANT') {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.04)';
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.fill();
+      ctx.stroke();
+    } else if (frac.state === 'WARNING') {
+      const pulse = 0.5 + 0.5 * Math.sin(game.levelElapsed * 14);
+      ctx.fillStyle = `rgba(251, 191, 36, ${0.12 + pulse * 0.18})`;
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.55 + pulse * 0.4})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // ACTIVE jagged frost fracture
+      const pulse = 0.5 + 0.5 * Math.sin(game.levelElapsed * 10);
+      ctx.fillStyle = `rgba(244, 63, 94, ${0.22 + pulse * 0.12})`;
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 2.4;
+      ctx.shadowColor = '#f43f5e';
+      ctx.shadowBlur = 14;
+      ctx.fill();
+      ctx.stroke();
+
+      // Jagged ice crack lines inside sector
+      ctx.beginPath();
+      const steps = 4;
+      for (let s = 0; s <= steps; s++) {
+        const a = startA + (frac.arcWidth * s) / steps;
+        const rMid = (frac.rMin + frac.rMax) * 0.5 + (s % 2 === 0 ? -14 : 14);
+        ctx.moveTo(Math.cos(a) * frac.rMin, Math.sin(a) * frac.rMin);
+        ctx.lineTo(Math.cos(a + 0.04) * rMid, Math.sin(a + 0.04) * rMid);
+        ctx.lineTo(Math.cos(a) * frac.rMax, Math.sin(a) * frac.rMax);
+      }
+      ctx.strokeStyle = '#e0f7ff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+function renderRotatingMachinery(ctx) {
+  const cfg = game.level;
+  ctx.save();
+  ctx.rotate(game.centrifuge.angle);
+
+  // Rotating spoke lines connecting inner drum to chamber
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * WORLD.DRUM_RADIUS, Math.sin(a) * WORLD.DRUM_RADIUS);
+    ctx.lineTo(Math.cos(a) * (WORLD.CHAMBER_OUTER_RADIUS - 6), Math.sin(a) * (WORLD.CHAMBER_OUTER_RADIUS - 6));
+    ctx.stroke();
+  }
+
+  // Launch nozzles on the inner density drum
+  cfg.launchPoints.forEach((lp) => {
+    ctx.save();
+    ctx.rotate(lp.angle);
+    ctx.fillStyle = '#0f2d56';
+    ctx.strokeStyle = '#7ef9ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(WORLD.DRUM_RADIUS - 8, -9, 20, 18, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Nozzle indicator light
+    ctx.fillStyle = '#7ef9ff';
+    ctx.beginPath();
+    ctx.arc(WORLD.DRUM_RADIUS + 8, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Inner Density Drum Core
+  const drumGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, WORLD.DRUM_RADIUS);
+  if (cfg.hasInstability) {
+    const unstable = 1 - game.stability / 100;
+    drumGrad.addColorStop(0, unstable > 0.55 ? '#fda4af' : '#c084fc');
+    drumGrad.addColorStop(0.6, unstable > 0.55 ? '#9f1239' : '#3b0764');
+    drumGrad.addColorStop(1, '#091a36');
+  } else {
+    drumGrad.addColorStop(0, '#7ef9ff');
+    drumGrad.addColorStop(0.55, '#0369a1');
+    drumGrad.addColorStop(1, '#081b38');
+  }
+
+  ctx.beginPath();
+  ctx.arc(0, 0, WORLD.DRUM_RADIUS, 0, Math.PI * 2);
+  ctx.fillStyle = drumGrad;
+  ctx.fill();
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = game.frostValve.activeTimer > 0 ? '#e0f7ff' : '#38bdf8';
+  ctx.stroke();
+
+  // Turbine blades on inner drum
+  ctx.strokeStyle = 'rgba(224, 247, 255, 0.65)';
+  ctx.lineWidth = 2.4;
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+    ctx.lineTo(Math.cos(a) * (WORLD.DRUM_RADIUS - 8), Math.sin(a) * (WORLD.DRUM_RADIUS - 8));
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function renderLaneWallsAndBumpers(ctx) {
+  const drumAngle = game.centrifuge.angle;
+
+  // Lane divider walls (frosted titanium — do NOT arm ores)
+  for (let i = 0; i < game.laneWalls.length; i++) {
+    const w = game.laneWalls[i];
+    const pts = getWorldSegmentEndpoints(w, drumAngle, game.levelElapsed);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = w.hitFlash > 0.1 ? '#94a3b8' : '#334155';
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(pts.ax, pts.ay);
+    ctx.lineTo(pts.bx, pts.by);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(pts.ax, pts.ay);
+    ctx.lineTo(pts.bx, pts.by);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Angled Bumper Walls (energized cyan/violet deflectors — ARM ores on rebound!)
+  for (let i = 0; i < game.bumpers.length; i++) {
+    const b = game.bumpers[i];
+    const pts = getWorldSegmentEndpoints(b, drumAngle, game.levelElapsed);
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.shadowColor = b.hitFlash > 0.1 ? '#ffffff' : '#38bdf8';
+    ctx.shadowBlur = 12 + b.hitFlash * 18;
+
+    // Outer bumper casing
+    ctx.strokeStyle = b.hitFlash > 0.1 ? '#e0f7ff' : '#0284c7';
+    ctx.lineWidth = 11;
+    ctx.beginPath();
+    ctx.moveTo(pts.ax, pts.ay);
+    ctx.lineTo(pts.bx, pts.by);
+    ctx.stroke();
+
+    // Inner bright plasma rail
+    ctx.strokeStyle = b.hitFlash > 0.1 ? '#ffffff' : '#7ef9ff';
+    ctx.lineWidth = 4.2;
+    ctx.beginPath();
+    ctx.moveTo(pts.ax, pts.ay);
+    ctx.lineTo(pts.bx, pts.by);
+    ctx.stroke();
+
+    // Endcaps
+    ctx.fillStyle = '#c084fc';
+    ctx.beginPath();
+    ctx.arc(pts.ax, pts.ay, 4.5, 0, Math.PI * 2);
+    ctx.arc(pts.bx, pts.by, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
+function renderFrostValveWave(ctx) {
+  const fv = game.frostValve;
+  if (fv.activeTimer > 0) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(126, 249, 255, 0.06)';
+    ctx.beginPath();
+    ctx.arc(0, 0, WORLD.CHAMBER_OUTER_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  if (fv.waveAlpha > 0) {
+    ctx.save();
+    ctx.globalAlpha = fv.waveAlpha;
+    ctx.strokeStyle = '#7ef9ff';
+    ctx.lineWidth = 5;
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.min(WORLD.COLLECTOR_OUTER_RADIUS, fv.waveRadius), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function renderOres(ctx) {
+  for (let i = 0; i < game.ores.length; i++) {
+    const ore = game.ores[i];
+
+    // Motion trail
+    if (ore.trail.length > 1) {
+      ctx.save();
+      for (let t = 1; t < ore.trail.length; t++) {
+        const alpha = (t / ore.trail.length) * (ore.hasRebounded ? 0.55 : 0.22);
+        ctx.strokeStyle = ore.color;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = (t / ore.trail.length) * ore.radius * 0.9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ore.trail[t - 1].x, ore.trail[t - 1].y);
+        ctx.lineTo(ore.trail[t].x, ore.trail[t].y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(ore.x, ore.y);
+
+    // Outer indicator ring: dashed dim if NOT rebounded yet; bright solid halo if ARMED!
+    if (ore.hasRebounded) {
+      ctx.beginPath();
+      ctx.arc(0, 0, ore.radius + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = '#e0f7ff';
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = ore.color;
+      ctx.shadowBlur = 16;
+      ctx.stroke();
+    } else {
+      ctx.save();
+      ctx.rotate(ore.age * 3);
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, ore.radius + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Ore metallic-crystal body
+    const g = ctx.createRadialGradient(-ore.radius * 0.3, -ore.radius * 0.3, 2, 0, 0, ore.radius);
+    g.addColorStop(0, ore.coreColor);
+    g.addColorStop(0.65, ore.color);
+    g.addColorStop(1, '#09152b');
+
+    ctx.beginPath();
+    ctx.arc(0, 0, ore.radius, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.shadowColor = ore.color;
+    ctx.shadowBlur = ore.hasRebounded ? 18 : 8;
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
+function renderParticles(ctx) {
+  ctx.save();
+  for (let i = 0; i < game.particles.length; i++) {
+    const p = game.particles[i];
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function renderFloatingTexts(ctx) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 13px Consolas, monospace';
+  for (let i = 0; i < game.floatingTexts.length; i++) {
+    const ft = game.floatingTexts[i];
+    ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+    ctx.fillStyle = ft.color;
+    ctx.shadowColor = '#000';
+    ctx.shadowBlur = 6;
+    ctx.fillText(ft.text, ft.x, ft.y);
+  }
+  ctx.restore();
+}
+
