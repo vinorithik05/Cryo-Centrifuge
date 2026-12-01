@@ -134,6 +134,49 @@
         </section>
       </aside>
 
+      <!-- BOTTOM HUD CONTROLS -->
+      <footer class="hud-bottom">
+        <div class="control-cluster">
+          <button type="button" class="ctrl-btn rotate-btn" id="btn-rotate-left" title="Rotate Counterclockwise (Left Arrow)">
+            <span class="ctrl-icon">⟲</span>
+            <span class="ctrl-text">ROTATE LEFT <kbd>←</kbd></span>
+          </button>
+
+          <div class="speed-meter-box">
+            <div class="speed-meter-header">
+              <span class="hud-label">ANGULAR VELOCITY</span>
+              <span class="mono cyan" id="hud-rpm-value">0 RPM</span>
+            </div>
+            <div class="bipolar-meter">
+              <div class="bipolar-center"></div>
+              <div class="bipolar-fill" id="hud-rpm-bar"></div>
+            </div>
+          </div>
+
+          <button type="button" class="ctrl-btn rotate-btn" id="btn-rotate-right" title="Rotate Clockwise (Right Arrow)">
+            <span class="ctrl-text">ROTATE RIGHT <kbd>→</kbd></span>
+            <span class="ctrl-icon">⟳</span>
+          </button>
+        </div>
+
+        <div class="action-cluster">
+          <button type="button" class="ctrl-btn valve-btn" id="btn-frost-valve" title="Activate Frost Valve (Spacebar)">
+            <span class="valve-progress" id="hud-valve-fill"></span>
+            <span class="ctrl-icon">❄</span>
+            <span class="ctrl-text" id="hud-valve-label">FROST VALVE <kbd>SPACE</kbd></span>
+          </button>
+
+          <button type="button" class="ctrl-btn util-btn" id="btn-pause" title="Pause Game (P / ESC)">
+            <span class="ctrl-icon">❚❚</span>
+            <span class="ctrl-text">PAUSE <kbd>P</kbd></span>
+          </button>
+
+          <button type="button" class="ctrl-btn util-btn danger-outline" id="btn-restart" title="Restart Level (R)">
+            <span class="ctrl-icon">↻</span>
+            <span class="ctrl-text">RESTART <kbd>R</kbd></span>
+          </button>
+        </div>
+      </footer>
     </div>
   </div>
 </body>
