@@ -178,6 +178,169 @@
         </div>
       </footer>
     </div>
+
+    <!-- =========================================================
+         MENU & MODAL OVERLAYS
+         ========================================================= -->
+
+    <!-- 1. MAIN MENU -->
+    <section id="screen-main-menu" class="overlay-screen">
+      <div class="menu-card hero-card">
+        <div class="hero-emblem-wrap">
+          <img src="assets/images/cryo-emblem.svg" alt="Cryo Centrifuge Emblem" class="hero-emblem" />
+        </div>
+        <div class="eyebrow">CRYOGENIC SEPARATION FACILITY · SECTOR 05</div>
+        <h1 class="game-title">CRYO CENTRIFUGE</h1>
+        <p class="game-subtitle">MASTER THE SPIN. CONQUER THE FROST.</p>
+
+        <div class="progression-banner">
+          <div class="prog-item">
+            <span class="prog-label">HIGHEST UNLOCKED</span>
+            <span class="prog-value cyan" id="menu-unlocked-level">LEVEL 1 — FROST IGNITION</span>
+          </div>
+          <div class="prog-divider"></div>
+          <div class="prog-item">
+            <span class="prog-label">CAREER BEST SCORE</span>
+            <span class="prog-value violet mono" id="menu-best-score">0</span>
+          </div>
+        </div>
+
+        <nav class="menu-buttons" aria-label="Main Menu">
+          <button type="button" class="menu-btn primary" id="menu-btn-play">
+            <span class="btn-glow"></span>
+            <span>PLAY</span>
+            <small id="menu-play-sub">Launch Highest Unlocked Sector</small>
+          </button>
+          <button type="button" class="menu-btn" id="menu-btn-levels">
+            <span>LEVEL SELECT</span>
+            <small>5 Cryogenic Vault Stages</small>
+          </button>
+          <button type="button" class="menu-btn" id="menu-btn-howto">
+            <span>HOW TO PLAY</span>
+            <small>Controls, Rebound Rules &amp; Hazards</small>
+          </button>
+          <button type="button" class="menu-btn" id="menu-btn-settings">
+            <span>SETTINGS</span>
+            <small>Audio, Visual FX &amp; Save Data</small>
+          </button>
+          <button type="button" class="menu-btn subtle" id="menu-btn-exit">
+            <span>EXIT</span>
+            <small>Enter Vault Standby</small>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- 2. LEVEL SELECT -->
+    <section id="screen-level-select" class="overlay-screen hidden">
+      <div class="menu-card wide-card">
+        <div class="screen-header">
+          <div>
+            <div class="eyebrow">VAULT DIRECTORY</div>
+            <h2>SELECT CRYOGENIC LEVEL</h2>
+          </div>
+          <button type="button" class="back-btn" id="levels-btn-back">← MAIN MENU</button>
+        </div>
+
+        <div id="level-cards-grid" class="level-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. HOW TO PLAY -->
+    <section id="screen-how-to-play" class="overlay-screen hidden">
+      <div class="menu-card wide-card">
+        <div class="screen-header">
+          <div>
+            <div class="eyebrow">OPERATOR MANUAL</div>
+            <h2>HOW TO PLAY</h2>
+          </div>
+          <button type="button" class="back-btn" id="howto-btn-back">← MAIN MENU</button>
+        </div>
+
+        <div class="howto-grid">
+          <div class="howto-block">
+            <h3>1. SPIN THE CENTRIFUGE</h3>
+            <p>Hold <kbd>←</kbd> / <kbd>→</kbd> or use the bottom rotation buttons to accelerate the inner density drum and angled bumper walls.</p>
+          </div>
+          <div class="howto-block">
+            <h3>2. INDIRECT REBOUND RULE</h3>
+            <p>Ores <strong>must bounce off at least one angled bumper wall</strong> before entering a matching outer collector ring. Direct un-rebounded entries are rejected!</p>
+          </div>
+          <div class="howto-block">
+            <h3>3. MATCH COLLECTOR RINGS</h3>
+            <p>Guide glowing armed ores into their matching colored outer arc (Blue, Orange, Purple, Emerald). Wrong collectors cost <strong>-25 pts</strong> and break streaks.</p>
+          </div>
+          <div class="howto-block">
+            <h3>4. FROST FRACTURES &amp; VALVE</h3>
+            <p>Watch for pulsing warning zones before ice fractures erupt. Press <kbd>SPACE</kbd> to trigger the <strong>Frost Valve</strong>, slowing fast ores and freezing hazard cycles.</p>
+          </div>
+        </div>
+
+        <div class="controls-strip">
+          <span><kbd>←</kbd> <kbd>→</kbd> Rotate Drum</span>
+          <span><kbd>SPACE</kbd> Frost Valve</span>
+          <span><kbd>P</kbd> / <kbd>ESC</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart Level</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SETTINGS -->
+    <section id="screen-settings" class="overlay-screen hidden">
+      <div class="menu-card medium-card">
+        <div class="screen-header">
+          <div>
+            <div class="eyebrow">SYSTEM CONFIGURATION</div>
+            <h2>SETTINGS</h2>
+          </div>
+          <button type="button" class="back-btn" id="settings-btn-back">← MAIN MENU</button>
+        </div>
+
+        <div class="settings-list">
+          <label class="setting-row">
+            <div>
+              <strong>Sound Effects</strong>
+              <small>Synthesized Web Audio UI, rebound &amp; cryo effects</small>
+            </div>
+            <input type="checkbox" id="setting-sfx" checked />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>Master Volume</strong>
+              <small id="setting-volume-val">70%</small>
+            </div>
+            <input type="range" id="setting-volume" min="0" max="100" value="70" />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>Screen Shake</strong>
+              <small>Camera shake on fracture impacts and surges</small>
+            </div>
+            <input type="checkbox" id="setting-shake" checked />
+          </label>
+
+          <label class="setting-row">
+            <div>
+              <strong>High Particle Density</strong>
+              <small>Ambient ice crystals, sparks &amp; plasma trails</small>
+            </div>
+            <input type="checkbox" id="setting-particles" checked />
+          </label>
+
+          <div class="setting-row danger-row">
+            <div>
+              <strong>Reset Saved Progression</strong>
+              <small>Clears unlocked levels and local high scores</small>
+            </div>
+            <button type="button" class="menu-btn danger-btn" id="setting-btn-reset">RESET DATA</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </div>
+  <script src="game.js"></script>
 </body>
 </html>
