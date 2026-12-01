@@ -1395,3 +1395,72 @@ function checkBumperCollisions() {
   checkSegmentCollisionsForList(game.laneWalls, 5.0, false);
 }
 
+function checkFrostCollisions(dt) {
+  const valvePaused = game.frostValve.activeTimer > 0;
+
+  for (let f = 0; f < game.fractures.length; f++) {
+    const frac = game.fractures[f];
+
+    if (!valvePaused) {
+      frac.currentAngle = normalizeAngle(frac.currentAngle + frac.orbitSpeed * dt);
+      frac.cycleTimer += dt;
+    }
+
+    const totalCycle = frac.dormantDur + frac.warningDur + frac.activeDur;
+    const t = frac.cycleTimer % totalCycle;
+
+    if (t < frac.dormantDur) {
+      frac.state = 'DORMANT';
+      frac.warnedThisCycle = false;
+    } else if (t < frac.dormantDur + frac.warningDur) {
+      frac.state = 'WARNING';
+      if (!frac.warnedThisCycle) {
+        frac.warnedThisCycle = true;
+        SoundEngine.fractureWarning();
+      }
+    } else {
+      frac.state = 'ACTIVE';
+    }
+
+    if (frac.state !== 'ACTIVE') continue;
+
+    for (let i = 0; i < game.ores.length; i++) {
+      const ore = game.ores[i];
+      if (ore.dead || ore.collected) continue;
+
+      const r = Math.hypot(ore.x, ore.y);
+      if (r + ore.radius >= frac.rMin && r - ore.radius <= frac.rMax) {
+        const oreAng = normalizeAngle(Math.atan2(ore.y, ore.x));
+        const angDiff = Math.abs(shortestAngleDiff(oreAng, frac.currentAngle));
+        const halfArc = frac.arcWidth * 0.5;
+
+        if (angDiff <= halfArc) {
+          // Shatter ore on frost fracture impact
+          ore.dead = true;
+          game.damagedOres += 1;
+          game.failedCount += 1;
+          game.streak = 0;
+          game.levelScore = Math.max(0, game.levelScore - 30);
+
+          if (game.level.hasInstability) {
+            game.stability = Math.max(0, game.stability - 12);
+          }
+
+          spawnParticles(ore.x, ore.y, '#f43f5e', 20, 175, 3.6);
+          spawnParticles(ore.x, ore.y, '#bae6fd', 14, 140, 2.8);
+          addFloatingText(ore.x, ore.y, 'FRACTURED! -30', '#fb7185');
+          addTelemetryLog('Ore shattered in frost fracture (-30 pts).', 'err');
+          triggerShake(7, 0.24);
+          game.screenFlash = { color: '#f43f5e', alpha: 0.25 };
+          SoundEngine.fractureImpact();
+
+          if (game.damagedOres >= game.level.maxAllowedDamage) {
+            gameOver(`Frost fracture damage limit reached (${game.damagedOres}/${game.level.maxAllowedDamage} ores shattered).`);
+            return;
+          }
+        }
+      }
+    }
+  }
+}
+
