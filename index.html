@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRYO CENTRIFUGE — Cryogenic Spin-Driven Adventure</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/cryo-emblem.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Full-viewport Canvas Layer (animated backdrop in menus + active game world in gameplay) -->
+    <canvas id="game-canvas" aria-label="Cryo Centrifuge Game World"></canvas>
+
+    <!-- Ambient Cryo Vignette & Scanline Overlay -->
+    <div class="cryo-vignette" aria-hidden="true"></div>
+
+    <!-- =========================================================
+         GAMEPLAY HUD (Visible during PLAYING / PAUSED / OVERLAYS)
+         ========================================================= -->
+    <div id="hud-layer" class="hidden" aria-live="polite">
+      <!-- TOP HUD -->
+      <header class="hud-top">
+        <div class="hud-brand-chip">
+          <img src="assets/images/cryo-emblem.svg" alt="" class="hud-emblem" />
+          <div>
+            <div class="hud-label">VAULT SECTOR</div>
+            <div class="hud-value" id="hud-level-title">LVL 1 · FROST IGNITION</div>
+          </div>
+        </div>
+
+        <div class="hud-top-metrics">
+          <div class="metric-card">
+            <span class="hud-label">LEVEL SCORE</span>
+            <span class="hud-value mono" id="hud-score">0000</span>
+          </div>
+          <div class="metric-card">
+            <span class="hud-label">TOTAL / BEST</span>
+            <span class="hud-value mono" id="hud-best-score">0000</span>
+          </div>
+          <div class="metric-card timer-card" id="hud-timer-card">
+            <span class="hud-label">TIME REMAINING</span>
+            <span class="hud-value mono" id="hud-timer">120.0s</span>
+          </div>
+        </div>
+      </header>
+
+    </div>
+  </div>
+</body>
+</html>
