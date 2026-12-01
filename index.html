@@ -340,7 +340,114 @@
       </div>
     </section>
 
+    <!-- 5. PAUSE SCREEN -->
+    <section id="screen-pause" class="overlay-screen modal-backdrop hidden">
+      <div class="menu-card compact-card">
+        <div class="eyebrow">SIMULATION SUSPENDED</div>
+        <h2>SYSTEM PAUSED</h2>
+        <p class="modal-desc" id="pause-level-info">Level 1 · Frost Ignition</p>
+        <div class="menu-buttons">
+          <button type="button" class="menu-btn primary" id="pause-btn-resume">RESUME</button>
+          <button type="button" class="menu-btn" id="pause-btn-restart">RESTART LEVEL</button>
+          <button type="button" class="menu-btn subtle" id="pause-btn-menu">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. LEVEL COMPLETE SCREEN -->
+    <section id="screen-level-complete" class="overlay-screen modal-backdrop hidden">
+      <div class="menu-card compact-card victory-card">
+        <div class="eyebrow cyan">SECTOR SEPARATION COMPLETE</div>
+        <h2 id="complete-title">LEVEL COMPLETE</h2>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span>LEVEL SCORE</span>
+            <strong class="mono cyan" id="complete-score">0</strong>
+          </div>
+          <div class="summary-item">
+            <span>COLLECTED ORES</span>
+            <strong class="mono" id="complete-ores">0 / 0</strong>
+          </div>
+          <div class="summary-item">
+            <span>TIME REMAINING</span>
+            <strong class="mono" id="complete-time">0.0s</strong>
+          </div>
+          <div class="summary-item">
+            <span>ACCURACY</span>
+            <strong class="mono violet" id="complete-accuracy">100%</strong>
+          </div>
+        </div>
+        <div class="menu-buttons">
+          <button type="button" class="menu-btn primary" id="complete-btn-next">NEXT LEVEL →</button>
+          <button type="button" class="menu-btn" id="complete-btn-replay">REPLAY LEVEL</button>
+          <button type="button" class="menu-btn subtle" id="complete-btn-menu">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. GAME OVER SCREEN -->
+    <section id="screen-game-over" class="overlay-screen modal-backdrop hidden">
+      <div class="menu-card compact-card gameover-card">
+        <div class="eyebrow danger">CONTAINMENT FAILURE</div>
+        <h2>GAME OVER</h2>
+        <p class="failure-reason" id="gameover-reason">Time expired before completing separation.</p>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span>FINAL SCORE</span>
+            <strong class="mono" id="gameover-score">0</strong>
+          </div>
+          <div class="summary-item">
+            <span>COLLECTED ORES</span>
+            <strong class="mono" id="gameover-ores">0 / 0</strong>
+          </div>
+        </div>
+        <div class="menu-buttons">
+          <button type="button" class="menu-btn primary" id="gameover-btn-retry">RETRY LEVEL</button>
+          <button type="button" class="menu-btn subtle" id="gameover-btn-menu">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. FINAL VICTORY SCREEN -->
+    <section id="screen-final-victory" class="overlay-screen modal-backdrop hidden">
+      <div class="menu-card medium-card victory-card">
+        <div class="eyebrow cyan">ALL FIVE SECTORS MASTERED</div>
+        <h2>CRYO CORE STABILIZED</h2>
+        <p class="modal-desc">All cryogenic vaults have reached equilibrium through precision spin separation.</p>
+
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span>TOTAL CAMPAIGN SCORE</span>
+            <strong class="mono cyan" id="victory-total-score">0</strong>
+          </div>
+          <div class="summary-item">
+            <span>TOTAL COLLECTED ORES</span>
+            <strong class="mono" id="victory-total-ores">0</strong>
+          </div>
+        </div>
+
+        <div class="completed-levels-list" id="victory-levels-list"></div>
+
+        <div class="menu-buttons row-buttons">
+          <button type="button" class="menu-btn primary" id="victory-btn-again">PLAY AGAIN</button>
+          <button type="button" class="menu-btn" id="victory-btn-menu">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. EXIT / VAULT STANDBY SCREEN -->
+    <section id="screen-exit" class="overlay-screen modal-backdrop hidden">
+      <div class="menu-card compact-card">
+        <div class="eyebrow">CRYOGENIC CONSOLE</div>
+        <h2>VAULT STANDBY</h2>
+        <p class="modal-desc">Progress and high scores are safely stored in your local vault archive. You may close this browser tab or re-enter the facility.</p>
+        <div class="menu-buttons">
+          <button type="button" class="menu-btn primary" id="exit-btn-reenter">RE-ENTER VAULT</button>
+        </div>
+      </div>
+    </section>
   </div>
+
   <script src="game.js"></script>
 </body>
 </html>
