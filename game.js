@@ -201,4 +201,76 @@ const LEVELS = [
       }
     ]
   },
+  {
+    id: 3,
+    name: 'Frozen Labyrinth',
+    difficulty: 'MEDIUM',
+    diffClass: 'medium',
+    environment: 'Complex Frozen Industrial Maze',
+    description: 'Narrow interior corridor baffles, four angled bumpers, and orbiting frost barriers.',
+    tutorial: 'Navigate the frozen baffle lanes! Watch for the orbiting frost barrier—use the Frost Valve to freeze hazard progression while threading narrow rebounds.',
+    targetOres: 14,
+    timeLimit: 100,
+    maxAllowedDamage: 5,
+    maxActiveOres: 4,
+    spawnInterval: 1.85,
+    launchSpeed: 115,
+    baseOutward: 30,
+    maxOreSpeed: 270,
+    rotationSensitivity: 1.15,
+    maxOmega: 3.15,
+    valveDuration: 3.1,
+    valveCooldown: 6.8,
+    oreTypes: ['blue', 'orange', 'purple'],
+    hasInstability: false,
+    instabilityRate: 0,
+    launchPoints: [
+      { angle: 0.4 },
+      { angle: Math.PI * 0.66 + 0.4 },
+      { angle: Math.PI * 1.33 + 0.4 }
+    ],
+    collectors: [
+      { oreType: 'blue', startAngle: -0.46, endAngle: 0.46 },
+      { oreType: 'orange', startAngle: (2 * Math.PI) / 3 - 0.46, endAngle: (2 * Math.PI) / 3 + 0.46 },
+      { oreType: 'purple', startAngle: (4 * Math.PI) / 3 - 0.46, endAngle: (4 * Math.PI) / 3 + 0.46 }
+    ],
+    bumpers: [
+      { r: 168, localAngle: 0.15, length: 84, tilt: 0.64, kind: 'bumper' },
+      { r: 168, localAngle: Math.PI * 0.5 + 0.15, length: 84, tilt: -0.64, kind: 'bumper' },
+      { r: 168, localAngle: Math.PI + 0.15, length: 84, tilt: 0.64, kind: 'bumper' },
+      { r: 168, localAngle: Math.PI * 1.5 + 0.15, length: 84, tilt: -0.64, kind: 'bumper' }
+    ],
+    laneWalls: [
+      { r: 112, localAngle: 0.78, length: 64, tilt: 0.12, kind: 'lane' },
+      { r: 112, localAngle: Math.PI * 0.5 + 0.78, length: 64, tilt: 0.12, kind: 'lane' },
+      { r: 112, localAngle: Math.PI + 0.78, length: 64, tilt: 0.12, kind: 'lane' },
+      { r: 112, localAngle: Math.PI * 1.5 + 0.78, length: 64, tilt: 0.12, kind: 'lane' }
+    ],
+    fractures: [
+      {
+        id: 'F1',
+        baseAngle: 0.9,
+        rMin: 128,
+        rMax: 222,
+        arcWidth: 0.38,
+        orbitSpeed: 0.34,
+        dormantDur: 3.6,
+        warningDur: 1.8,
+        activeDur: 3.4,
+        phaseOffset: 0.2
+      },
+      {
+        id: 'F2',
+        baseAngle: Math.PI + 0.9,
+        rMin: 100,
+        rMax: 195,
+        arcWidth: 0.38,
+        orbitSpeed: -0.28,
+        dormantDur: 3.8,
+        warningDur: 1.8,
+        activeDur: 3.2,
+        phaseOffset: 3.1
+      }
+    ]
+  },
 ];
