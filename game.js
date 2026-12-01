@@ -1464,3 +1464,104 @@ function checkFrostCollisions(dt) {
   }
 }
 
+function checkCollectorCollisions() {
+  for (let i = 0; i < game.ores.length; i++) {
+    const ore = game.ores[i];
+    if (ore.dead || ore.collected) continue;
+
+    const r = Math.hypot(ore.x, ore.y);
+    const rimLimit = WORLD.COLLECTOR_INNER_RADIUS - ore.radius;
+
+    if (r >= rimLimit) {
+      const angle = normalizeAngle(Math.atan2(ore.y, ore.x));
+      let matchedCollector = null;
+
+      for (let c = 0; c < game.collectors.length; c++) {
+        const col = game.collectors[c];
+        if (isAngleInArc(angle, col.startAngle, col.endAngle)) {
+          matchedCollector = col;
+          break;
+        }
+      }
+
+      if (!matchedCollector) {
+        // Hit solid outer containment wall between collectors — bounce back inside
+        const ux = ore.x / r;
+        const uy = ore.y / r;
+        ore.x = ux * (rimLimit - 1.5);
+        ore.y = uy * (rimLimit - 1.5);
+        const vDotN = ore.vx * ux + ore.vy * uy;
+        if (vDotN > 0) {
+          ore.vx -= 1.82 * vDotN * ux;
+          ore.vy -= 1.82 * vDotN * uy;
+        }
+        spawnParticles(ore.x, ore.y, '#60a5fa', 4, 65, 2.0);
+        SoundEngine.oreCollision();
+        continue;
+      }
+
+      // Entered a collector ring arc!
+      if (!ore.hasRebounded) {
+        // RULE ENFORCEMENT: Direct entry without a bumper rebound does NOT count!
+        const ux = ore.x / r;
+        const uy = ore.y / r;
+        ore.x = ux * (rimLimit - 4);
+        ore.y = uy * (rimLimit - 4);
+
+        const inwardSpeed = Math.max(125, Math.hypot(ore.vx, ore.vy) * 0.9);
+        ore.vx = -ux * inwardSpeed + (Math.random() - 0.5) * 40;
+        ore.vy = -uy * inwardSpeed + (Math.random() - 0.5) * 40;
+
+        matchedCollector.errorGlow = 0.7;
+        addFloatingText(ore.x * 0.78, ore.y * 0.78, 'DIRECT ENTRY! REBOUND FIRST', '#fbbf24');
+        addTelemetryLog('Direct collector entry blocked — bounce off a bumper first!', 'warn');
+        spawnParticles(ore.x, ore.y, '#fbbf24', 10, 100, 2.4);
+        SoundEngine.directBlocked();
+        continue;
+      }
+
+      // Ore HAS rebounded off an angled bumper
+      if (matchedCollector.oreType === ore.type) {
+        // CORRECT COLLECTION
+        ore.collected = true;
+        game.collectedCount += 1;
+        game.correctCount += 1;
+        game.streak += 1;
+
+        const streakBonus = Math.min(game.streak - 1, 5) * 25;
+        const pts = 100 + streakBonus;
+        game.levelScore += pts;
+
+        if (game.level.hasInstability) {
+          game.stability = Math.min(100, game.stability + 6);
+        }
+
+        matchedCollector.glow = 1.0;
+        const label = streakBonus > 0 ? `+${pts} STREAK x${game.streak}!` : `+${pts}`;
+        addFloatingText(ore.x * 0.8, ore.y * 0.8, label, ore.color);
+        addTelemetryLog(`Collected ${ORE_TYPES[ore.type].name} (+${pts}).`, 'good');
+        spawnParticles(ore.x, ore.y, ore.color, 22, 165, 3.4);
+        SoundEngine.correctCollect(game.streak);
+
+        if (game.collectedCount >= game.level.targetOres) {
+          completeLevel();
+          return;
+        }
+      } else {
+        // WRONG COLLECTOR
+        ore.dead = true;
+        game.wrongCount += 1;
+        game.streak = 0;
+        game.levelScore = Math.max(0, game.levelScore - 25);
+
+        matchedCollector.errorGlow = 1.0;
+        addFloatingText(ore.x * 0.8, ore.y * 0.8, 'WRONG RING! -25', '#f43f5e');
+        addTelemetryLog(`Wrong collector for ${ORE_TYPES[ore.type].name} (-25 pts).`, 'err');
+        spawnParticles(ore.x, ore.y, '#f43f5e', 16, 145, 3.0);
+        triggerShake(4.5, 0.16);
+        SoundEngine.wrongCollect();
+      }
+    }
+  }
+}
+
